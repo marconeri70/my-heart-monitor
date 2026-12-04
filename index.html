@@ -912,16 +912,46 @@
             return {added,bpAdded};
         }
 
+        function base64UrlToBytes(value) {
+            let b64=String(value||'').replace(/-/g,'+').replace(/_/g,'/');
+            while(b64.length%4)b64+='=';
+            const bin=atob(b64);
+            return Uint8Array.from(bin,c=>c.charCodeAt(0));
+        }
+
+        async function decryptHealthAutoSync(envelope, token) {
+            if(envelope?.schema!=='heart-monitor-auto-sync-encrypted-v1') throw new Error('Formato cifrato Auto Sync non valido');
+            const material=new TextEncoder().encode('heart-monitor-auto-sync-v1|'+token);
+            const digest=await crypto.subtle.digest('SHA-256',material);
+            const key=await crypto.subtle.importKey('raw',digest,{name:'AES-GCM'},false,['decrypt']);
+            const plain=await crypto.subtle.decrypt(
+                {name:'AES-GCM',iv:base64UrlToBytes(envelope.iv)},
+                key,
+                base64UrlToBytes(envelope.ciphertext)
+            );
+            return JSON.parse(new TextDecoder().decode(plain));
+        }
+
         async function fetchHealthAutoSync(showStatus=false) {
             if(!navigator.onLine) return {ok:false,offline:true};
             const status=document.getElementById('hcImportStatus');
             try{
                 if(showStatus&&status) status.innerText='⏳ Controllo Auto Sync QRing + OMRON…';
+                const token=(localStorage.getItem('gh_token')||'').trim();
+                if(!token){
+                    if(showStatus&&status) status.innerText='🔐 Configura prima il token GitHub per decifrare Auto Sync.';
+                    return {ok:false,noToken:true};
+                }
                 const url='https://raw.githubusercontent.com/marconeri70/my-heart-monitor/main/health-sync/latest.json?t='+Date.now();
                 const response=await fetch(url,{cache:'no-store'});
                 if(!response.ok) throw new Error('HTTP '+response.status);
-                const incoming=await response.json();
-                if(incoming.schema!=='heart-monitor-auto-sync-v1'||!incoming.data) throw new Error('Formato Auto Sync non valido');
+                const envelope=await response.json();
+                if(envelope.configured===false){
+                    if(showStatus&&status) status.innerText='Auto Sync pronto, in attesa della prima sincronizzazione dal Bridge.';
+                    return {ok:true,empty:true};
+                }
+                const incoming=await decryptHealthAutoSync(envelope,token);
+                if(incoming.schema!=='heart-monitor-auto-sync-v1'||!incoming.data) throw new Error('Contenuto Auto Sync non valido');
                 if(!incoming.generatedAt){
                     if(showStatus&&status) status.innerText='Auto Sync configurato ma non ha ancora ricevuto dati dal Bridge.';
                     return {ok:true,empty:true};
@@ -931,7 +961,7 @@
                 await caricaStorico(false);
                 if(status){
                     const when=new Date(incoming.generatedAt).toLocaleString('it-IT');
-                    status.innerText='✅ Auto Sync aggiornato · '+when+(result.added?' · '+result.added+' nuovi dati':' · nessun nuovo dato');
+                    status.innerText='✅ Auto Sync cifrato aggiornato · '+when+(result.added?' · '+result.added+' nuovi dati':' · nessun nuovo dato');
                 }
                 return {ok:true,...result};
             }catch(e){
