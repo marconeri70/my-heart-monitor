@@ -1,0 +1,16 @@
+{
+  "schema": "heart-monitor-auto-sync-v1",
+  "generatedAt": null,
+  "windowDays": 7,
+  "sources": [],
+  "data": {
+    "bloodPressure": [],
+    "heartRate": [],
+    "oxygenSaturation": [],
+    "hrv": [],
+    "steps": [],
+    "distance": [],
+    "calories": [],
+    "sleep": []
+  }
+}
