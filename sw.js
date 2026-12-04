@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heart-monitor-v23-omron-direct-sync';
+const CACHE_NAME = 'heart-monitor-v24-analysis-premium';
 const APP_SHELL = [
     './',
     './index.html',
