@@ -228,6 +228,8 @@
         .report-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; border-radius: 6px 0 0 6px; }
         .ri-alta::before { background: var(--primary); } .ri-normale::before { background: var(--success); } .ri-bassa::before { background: var(--warning); }
         .badge { padding: 6px 14px; border-radius: 12px; font-weight: 900; font-size: 12px; float: right; text-transform: uppercase; letter-spacing: 1px;}
+        .device-source-badge{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:5px 9px;border-radius:999px;background:#eef5ff;color:#176fd1;font-size:10px;font-weight:900;letter-spacing:.4px;}
+        .device-source-badge.omron{background:#edf7ff;color:#0067b1;border:1px solid rgba(0,103,177,.10);}
         .text-alta { color: var(--primary); font-weight: 900; background: rgba(255,42,95,0.1); padding: 2px 6px; border-radius: 6px;}
         .text-normale { color: var(--success); font-weight: 900; background: rgba(52,199,89,0.1); padding: 2px 6px; border-radius: 6px;}
         .text-bassa { color: var(--warning); font-weight: 900; background: rgba(255,149,0,0.1); padding: 2px 6px; border-radius: 6px;}
@@ -567,7 +569,7 @@
             <h2>Dati da Health Connect</h2>
             <span id="hcBadge" class="hc-badge">Nessun import</span>
         </div>
-        <p style="font-size:12px;color:var(--text-light);font-weight:700;line-height:1.45;margin:8px 0 0;">Usa Heart Monitor Bridge per leggere Health Connect e importa qui il file JSON. Nessun collegamento diretto all’anello.</p>
+        <p style="font-size:12px;color:var(--text-light);font-weight:700;line-height:1.45;margin:8px 0 0;">Heart Monitor Bridge può inviare direttamente qui le misurazioni della pressione. Il file JSON resta disponibile per importare anche gli altri dati di Health Connect.</p>
 
         <div class="hc-import-box">
             <label class="hc-import-btn">⬆️ Importa file Health Connect
@@ -841,6 +843,74 @@
             return added;
         }
 
+        function decodeBase64UrlUtf8(value) {
+            let b64 = String(value || '').replace(/-/g,'+').replace(/_/g,'/');
+            while (b64.length % 4) b64 += '=';
+            const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+            return new TextDecoder().decode(bytes);
+        }
+
+        function importDirectBloodPressureFromUrl() {
+            const params = new URLSearchParams(location.search);
+            const encoded = params.get('hcbp');
+            if (!encoded) return 0;
+
+            try {
+                const compact = JSON.parse(decodeBase64UrlUtf8(encoded));
+                if (!Array.isArray(compact)) throw new Error('Dati pressione non validi');
+
+                const rows = compact.map(x => ({
+                    time: x.t,
+                    systolic: Number(x.s),
+                    diastolic: Number(x.d),
+                    bpm: x.b == null ? null : Number(x.b),
+                    source: String(x.p || 'health-connect')
+                })).filter(x => x.time && Number.isFinite(x.systolic) && Number.isFinite(x.diastolic));
+
+                const incoming = {
+                    schema: 'heart-monitor-health-connect-v1',
+                    generatedAt: new Date().toISOString(),
+                    days: null,
+                    sources: [...new Set(rows.map(x => x.source))],
+                    data: { bloodPressure: rows }
+                };
+
+                const added = importBloodPressureFromHealthConnect(incoming);
+
+                const current = readHealthConnectImport() || {
+                    schema: 'heart-monitor-health-connect-v1',
+                    generatedAt: incoming.generatedAt,
+                    sources: [],
+                    data: {}
+                };
+                current.data = current.data || {};
+                const existing = Array.isArray(current.data.bloodPressure) ? current.data.bloodPressure : [];
+                const keys = new Set(existing.map(x => String(x.source||'')+'|'+String(x.time||'')+'|'+Math.round(Number(x.systolic))+'|'+Math.round(Number(x.diastolic))));
+                rows.forEach(x => {
+                    const k=String(x.source||'')+'|'+String(x.time||'')+'|'+Math.round(Number(x.systolic))+'|'+Math.round(Number(x.diastolic));
+                    if (!keys.has(k)) { existing.push(x); keys.add(k); }
+                });
+                current.data.bloodPressure = existing;
+                current.sources = [...new Set([...(Array.isArray(current.sources)?current.sources:[]), ...incoming.sources])];
+                current.generatedAt = incoming.generatedAt;
+                localStorage.setItem(HEALTH_CONNECT_IMPORT_KEY, JSON.stringify(current));
+
+                const status = document.getElementById('hcImportStatus');
+                if (status) status.innerText = added
+                    ? '✅ Sincronizzazione diretta: '+added+' nuove misurazioni di pressione aggiunte.'
+                    : '✅ Sincronizzazione diretta completata: nessun duplicato aggiunto.';
+
+                const cleanUrl = location.pathname + location.hash;
+                history.replaceState({}, document.title, cleanUrl);
+                return added;
+            } catch (e) {
+                const status = document.getElementById('hcImportStatus');
+                if (status) status.innerText = '❌ Sincronizzazione diretta non riuscita: '+(e.message||e);
+                history.replaceState({}, document.title, location.pathname + location.hash);
+                return 0;
+            }
+        }
+
         function renderHealthConnectImport() {
             const root = readHealthConnectImport();
             const content=document.getElementById('hcContent');
@@ -960,7 +1030,8 @@
                 label: r.label || classificaMisurazione(Number(r.sis) || 0, Number(r.dia) || 0),
                 rawDate,
                 synced: Boolean(r.synced),
-                source: 'local'
+                source: r.source || 'local',
+                healthConnectSource: r.healthConnectSource || null
             };
         }
 
@@ -1129,6 +1200,10 @@
                 const pending = r.source === 'local' && !r.synced
                     ? '<div style="margin-top:7px;font-size:12px;font-weight:800;color:#007AFF;">📱 Salvato sul telefono · sincronizzazione in attesa</div>'
                     : '';
+                const hcSource = String(r.healthConnectSource || '');
+                const deviceTag = hcSource.toLowerCase().includes('omron')
+                    ? '<div><span class="device-source-badge omron">🩺 OMRON · Health Connect</span></div>'
+                    : (r.source === 'health-connect' ? '<div><span class="device-source-badge">Health Connect</span></div>' : '');
 
                 htmlContent += `
                     <div class="report-item ${riClass}" onclick="apriDettagli(${r.max}, ${r.min}, ${r.bpm}, '${r.label}')">
@@ -1139,6 +1214,7 @@
                             Diast: <span class="${classDia}">${r.min}</span>
                             ${r.bpm ? `&nbsp;|&nbsp; BPM: <b style="color:var(--text-dark)">${r.bpm}</b>` : ''}
                         </div>
+                        ${deviceTag}
                         ${pending}
                     </div>`;
             });
@@ -1169,7 +1245,8 @@
 
             if (!token) document.getElementById('config-card').style.display = 'block';
 
-            caricaStorico();
+            const directImported = importDirectBloodPressureFromUrl();
+            caricaStorico(false);
             renderHealthConnectImport();
             if (navigator.onLine && token) sincronizzaMisurazioniInSospeso().then(() => caricaStorico(false));
         };
