@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heart-monitor-v29-health-ui-clean';
+const CACHE_NAME = 'heart-monitor-v30-light-medical-report';
 const APP_SHELL = [
     './',
     './index.html',
