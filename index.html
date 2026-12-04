@@ -504,7 +504,7 @@
         .hc-kpi span{display:block;font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.9px;color:#8a909c;}
         .hc-kpi strong{display:block;font-size:27px;line-height:1;margin-top:7px;color:#11131a;}
         .hc-kpi small{display:block;font-size:9px;color:#9aa0aa;font-weight:800;margin-top:5px;}
-        .hc-sources{margin-top:12px;padding:12px 13px;border-radius:17px;background:#fff4f7;color:#6d3a49;font-size:11px;font-weight:800;line-height:1.5;}
+        .hc-sources{margin-top:12px;padding:12px 13px;border-radius:17px;background:#fff4f7;color:#6d3a49;font-size:11px;font-weight:800;line-height:1.5;overflow-wrap:anywhere;word-break:break-word;}
         .hc-chart{margin-top:12px;padding:13px 9px;border-radius:22px;background:#fbfcff;border:1px solid rgba(18,24,40,.06);}
         .hc-chart-title{padding:0 5px 8px;font-size:11px;font-weight:900;color:#5e6470;}
         .hc-chart canvas{max-height:230px;}
@@ -642,7 +642,7 @@
             <div id="hcSources" class="hc-sources"></div>
             <button class="btn-secondary" style="margin-top:12px;" onclick="apriHcPdfModal()">📄 PDF medico Health Connect</button>
             <div class="hc-chart">
-                <div class="hc-chart-title">Salute · battito / SpO₂ / HRV</div>
+                <div class="hc-chart-title">Parametri da dispositivo indossabile</div>
                 <canvas id="hcHealthChart"></canvas>
             </div>
             <div class="hc-chart">
@@ -1153,7 +1153,8 @@
             document.getElementById('hcSleep').innerText=lastSleep?(Number(lastSleep.minutes)/60).toFixed(1):'--';
 
             const sources=Array.isArray(root.sources)?root.sources:[];
-            document.getElementById('hcSources').innerText='Sorgenti Health Connect: '+(sources.length?sources.join(' · '):'non indicate');
+            const friendlySources=[...new Set(sources.map(hcFriendlySource))];
+            document.getElementById('hcSources').innerText='Sorgenti: '+(friendlySources.length?friendlySources.join(' · '):'non indicate');
 
             if(hcHealthChartInstance) hcHealthChartInstance.destroy();
             if(hcStepsChartInstance) hcStepsChartInstance.destroy();
@@ -1179,14 +1180,15 @@
                 hrv:x.hrv.length?x.hrv.reduce((a,b)=>a+b,0)/x.hrv.length:null
             })).sort((a,b)=>new Date(a.t)-new Date(b.t));
 
+            const healthDatasets=[];
+            if(daily.some(x=>x.hr!=null)) healthDatasets.push({label:'BPM',data:daily.map(x=>x.hr),borderColor:'#FF2A5F',tension:.35,spanGaps:true,pointRadius:2.5});
+            if(daily.some(x=>x.spo2!=null)) healthDatasets.push({label:'SpO₂',data:daily.map(x=>x.spo2),borderColor:'#007AFF',tension:.35,spanGaps:true,pointRadius:2.5});
+            if(daily.some(x=>x.hrv!=null)) healthDatasets.push({label:'HRV',data:daily.map(x=>x.hrv),borderColor:'#8E5CFF',tension:.35,spanGaps:true,pointRadius:2.5});
+
             hcHealthChartInstance=new Chart(document.getElementById('hcHealthChart').getContext('2d'),{
                 type:'line',
-                data:{labels:daily.map(x=>hcShort(x.t)),datasets:[
-                    {label:'BPM',data:daily.map(x=>x.hr),borderColor:'#FF2A5F',tension:.35,spanGaps:true,pointRadius:2.5},
-                    {label:'SpO₂',data:daily.map(x=>x.spo2),borderColor:'#007AFF',tension:.35,spanGaps:true,pointRadius:2.5},
-                    {label:'HRV',data:daily.map(x=>x.hrv),borderColor:'#8E5CFF',tension:.35,spanGaps:true,pointRadius:2.5}
-                ]},
-                options:{responsive:true,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,font:{size:10}}},datalabels:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(18,24,40,.05)'}}}}
+                data:{labels:daily.map(x=>hcShort(x.t)),datasets:healthDatasets},
+                options:{responsive:true,plugins:{legend:{display:healthDatasets.length>1,position:'bottom',labels:{usePointStyle:true,boxWidth:7,font:{size:10}}},datalabels:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(18,24,40,.05)'}}}}
             });
 
             const stepMap=new Map();
