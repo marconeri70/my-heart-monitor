@@ -509,6 +509,57 @@
         .hc-chart-title{padding:0 5px 8px;font-size:11px;font-weight:900;color:#5e6470;}
         .hc-chart canvas{max-height:230px;}
 
+    
+        /* ===== ANALISI PREMIUM V2 ===== */
+        .hm-analysis-card{padding:22px 18px 24px;overflow:hidden}
+        .analysis-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+        .analysis-head h2{margin:0!important;padding:0!important;border:0!important}
+        .analysis-period{font-size:10px;font-weight:900;color:#6b7280;background:#f2f4f8;border:1px solid rgba(17,19,26,.06);padding:7px 10px;border-radius:999px;white-space:nowrap}
+        .analysis-filter-row{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+        .analysis-filter-row::-webkit-scrollbar{display:none}
+        .analysis-filter{flex:0 0 auto;width:auto!important;margin:0!important;padding:9px 13px!important;border-radius:999px!important;background:#f1f3f8!important;color:#646b78!important;box-shadow:none!important;font-size:10px!important;letter-spacing:.2px!important;text-transform:none!important}
+        .analysis-filter.active{background:#11131a!important;color:#fff!important}
+        .analysis-summary{position:relative;overflow:hidden;border-radius:24px;padding:17px 18px;margin:2px 0 13px;background:linear-gradient(135deg,#151923,#252c3b);color:white;box-shadow:0 18px 32px rgba(17,19,26,.14)}
+        .analysis-summary:after{content:"";position:absolute;width:135px;height:135px;border-radius:50%;right:-50px;top:-65px;background:radial-gradient(circle,rgba(255,42,95,.55),rgba(255,42,95,0) 70%)}
+        .analysis-summary-top{display:flex;justify-content:space-between;gap:10px;align-items:center;position:relative;z-index:1}
+        .analysis-summary-top span{font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:1.1px;color:rgba(255,255,255,.55)}
+        .analysis-summary-top b{font-size:11px;background:rgba(255,255,255,.10);padding:6px 9px;border-radius:999px}
+        .analysis-summary-value{position:relative;z-index:1;font-size:34px;font-weight:900;letter-spacing:-1.3px;margin-top:8px}
+        .analysis-summary-value small{font-size:12px;font-weight:800;color:rgba(255,255,255,.62);letter-spacing:0}
+        .analysis-summary-note{position:relative;z-index:1;font-size:11px;font-weight:800;color:rgba(255,255,255,.70);margin-top:5px}
+        .hm-stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px!important}
+        .hm-stat{position:relative;overflow:hidden;text-align:left!important;padding:16px!important;border-radius:22px!important;background:linear-gradient(180deg,#fff,#f8f9fd)!important;border:1px solid rgba(18,24,40,.06)!important;box-shadow:0 9px 22px rgba(35,43,66,.055)!important}
+        .hm-stat:before{content:"";position:absolute;width:55px;height:55px;right:-18px;top:-18px;border-radius:50%;background:rgba(0,122,255,.06)}
+        .hm-stat span{font-size:9px!important;letter-spacing:1px!important}
+        .hm-stat strong{font-size:32px!important;letter-spacing:-1px;display:block;margin-top:7px}
+        .hm-stat small{font-size:9px!important}
+        .metric-delta{display:block;margin-top:8px;font-size:9px;font-weight:900;color:#7e8492}
+        .metric-delta.up{color:#d92d55}.metric-delta.down{color:#248a3d}.metric-delta.flat{color:#7e8492}
+        .analysis-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:15px 0 8px}
+        .analysis-tab{width:auto!important;margin:0!important;padding:9px 5px!important;border-radius:12px!important;background:#f2f4f8!important;color:#737986!important;box-shadow:none!important;font-size:9px!important;text-transform:none!important;letter-spacing:0!important}
+        .analysis-tab.active{background:#eef5ff!important;color:#006fd6!important;box-shadow:inset 0 0 0 1px rgba(0,122,255,.12)!important}
+        .hm-chart-shell{border-radius:24px!important;padding:13px 10px 12px!important;background:#fbfcff!important;border:1px solid rgba(18,24,40,.055)!important;box-shadow:none!important;margin-top:12px}
+        .chart-headline{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 6px 5px}
+        .chart-headline strong{font-size:12px;letter-spacing:.4px}
+        .chart-headline span{font-size:9px;font-weight:800;color:#8a909c}
+        .chart-wrap{position:relative;min-height:250px}
+        .donut-wrap{position:relative;height:265px}
+        .donut-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;padding-bottom:24px}
+        .donut-center strong{font-size:31px;line-height:1;font-weight:900;color:#11131a}
+        .donut-center span{font-size:9px;font-weight:900;color:#8a909c;text-transform:uppercase;letter-spacing:.9px;margin-top:5px}
+        .analysis-insights{display:grid;gap:8px;margin-top:13px}
+        .analysis-insight{display:flex;gap:11px;align-items:flex-start;padding:13px 14px;border-radius:18px;background:#f8f9fd;border:1px solid rgba(18,24,40,.055)}
+        .analysis-insight .ico{width:30px;height:30px;flex:0 0 30px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:#fff;box-shadow:0 5px 12px rgba(35,43,66,.06)}
+        .analysis-insight b{display:block;font-size:11px;color:#11131a;margin-bottom:3px}
+        .analysis-insight p{margin:0;font-size:10px;line-height:1.4;font-weight:700;color:#7e8492}
+        .analysis-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+        .compare-card{padding:12px 13px;border-radius:17px;background:#fff;border:1px solid rgba(18,24,40,.055)}
+        .compare-card span{display:block;font-size:8px;text-transform:uppercase;letter-spacing:.8px;font-weight:900;color:#8a909c}
+        .compare-card strong{display:block;font-size:18px;margin-top:5px}
+        .compare-card small{font-size:9px;font-weight:800;color:#7e8492}
+        .report-item .source-line{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+        @media(max-width:370px){.analysis-filter{padding:8px 10px!important}.hm-stat strong{font-size:29px!important}.analysis-tab{font-size:8px!important}}
+
     </style>
 </head>
 <body>
@@ -630,20 +681,60 @@
 
     <div class="card hm-analysis-card">
         <div class="hm-section-kicker">Trend e statistiche</div>
-        <h2>Analisi dati</h2>
+        <div class="analysis-head">
+            <h2>Rilievi pressori</h2>
+            <span class="analysis-period" id="analysisPeriodLabel">Tutto lo storico</span>
+        </div>
+
+        <div class="analysis-filter-row">
+            <button class="analysis-filter" data-days="7" onclick="setAnalysisPeriod(7,this)">7 giorni</button>
+            <button class="analysis-filter" data-days="30" onclick="setAnalysisPeriod(30,this)">30 giorni</button>
+            <button class="analysis-filter" data-days="90" onclick="setAnalysisPeriod(90,this)">90 giorni</button>
+            <button class="analysis-filter active" data-days="0" onclick="setAnalysisPeriod(0,this)">Tutto</button>
+        </div>
+
+        <div class="analysis-summary">
+            <div class="analysis-summary-top"><span>Quadro del periodo</span><b id="analysisMainBadge">--</b></div>
+            <div class="analysis-summary-value"><span id="analysisSummaryBp">--/--</span> <small>mmHg</small></div>
+            <div class="analysis-summary-note" id="analysisSummaryNote">Caricamento analisi…</div>
+        </div>
+
         <div class="hm-stats-grid">
-            <div class="hm-stat"><span>Media MAX</span><strong id="avg-max">-</strong><small>mmHg</small></div>
-            <div class="hm-stat"><span>Media MIN</span><strong id="avg-min">-</strong><small>mmHg</small></div>
-            <div class="hm-stat"><span>Media BPM</span><strong id="avg-bpm">-</strong><small>battiti/min</small></div>
-            <div class="hm-stat"><span>Misurazioni</span><strong id="measure-count">0</strong><small>totali</small></div>
+            <div class="hm-stat"><span>Media MAX</span><strong id="avg-max">-</strong><small>mmHg</small><em id="delta-max" class="metric-delta flat">--</em></div>
+            <div class="hm-stat"><span>Media MIN</span><strong id="avg-min">-</strong><small>mmHg</small><em id="delta-min" class="metric-delta flat">--</em></div>
+            <div class="hm-stat"><span>Media BPM</span><strong id="avg-bpm">-</strong><small>battiti/min</small><em id="delta-bpm" class="metric-delta flat">--</em></div>
+            <div class="hm-stat"><span>Misurazioni</span><strong id="measure-count">0</strong><small>nel periodo</small><em id="delta-count" class="metric-delta flat">--</em></div>
         </div>
-        <div class="hm-chart-shell">
-            <div class="chart-title">Andamento nel tempo</div>
-            <canvas id="myChart"></canvas>
+
+        <div class="analysis-tabs">
+            <button class="analysis-tab active" data-series="all" onclick="setAnalysisSeries('all',this)">Tutte</button>
+            <button class="analysis-tab" data-series="max" onclick="setAnalysisSeries('max',this)">MAX</button>
+            <button class="analysis-tab" data-series="min" onclick="setAnalysisSeries('min',this)">MIN</button>
+            <button class="analysis-tab" data-series="bpm" onclick="setAnalysisSeries('bpm',this)">BPM</button>
         </div>
+
         <div class="hm-chart-shell">
-            <div class="chart-title">Distribuzione esiti</div>
-            <canvas id="pieChart" style="max-height:280px;padding:8px 4px;"></canvas>
+            <div class="chart-headline"><strong>Andamento nel tempo</strong><span>tocca un punto per i dettagli</span></div>
+            <div class="chart-wrap"><canvas id="myChart"></canvas></div>
+        </div>
+
+        <div class="hm-chart-shell">
+            <div class="chart-headline"><strong>Distribuzione esiti</strong><span id="distributionCaption">--</span></div>
+            <div class="donut-wrap">
+                <canvas id="pieChart"></canvas>
+                <div class="donut-center"><strong id="donutCenterValue">--</strong><span id="donutCenterLabel">dati</span></div>
+            </div>
+        </div>
+
+        <div class="analysis-compare">
+            <div class="compare-card"><span>Periodo attuale</span><strong id="compareCurrent">--/--</strong><small id="compareCurrentCount">--</small></div>
+            <div class="compare-card"><span>Periodo precedente</span><strong id="comparePrevious">--/--</strong><small id="comparePreviousCount">--</small></div>
+        </div>
+
+        <div class="analysis-insights">
+            <div class="analysis-insight"><div class="ico">📈</div><div><b>Andamento</b><p id="analysisInsightTrend">Analisi in corso…</p></div></div>
+            <div class="analysis-insight"><div class="ico">🕒</div><div><b>Momento della giornata</b><p id="analysisInsightTime">Servono più rilievi per individuare una tendenza.</p></div></div>
+            <div class="analysis-insight"><div class="ico">🩺</div><div><b>Qualità dei rilievi</b><p id="analysisInsightSource">Controllo sorgenti in corso…</p></div></div>
         </div>
     </div>
 
@@ -754,6 +845,8 @@
 
         Chart.register(ChartDataLabels);
         let appData = []; let chartInstance = null; let pieChartInstance = null;
+        let analysisDays = 0;
+        let analysisSeries = 'all';
 
         const LOCAL_DATA_KEY = 'heart_monitor_local_measurements_v1';
         const HEALTH_CONNECT_IMPORT_KEY = 'heart_monitor_health_connect_import_v1';
@@ -1185,6 +1278,7 @@
                 document.getElementById('avg-min').innerText = '-';
                 if(chartInstance) chartInstance.destroy();
                 if(pieChartInstance) pieChartInstance.destroy();
+                aggiornaAnalisiPremium();
                 return;
             }
 
@@ -1202,8 +1296,8 @@
                     : '';
                 const hcSource = String(r.healthConnectSource || '');
                 const deviceTag = hcSource.toLowerCase().includes('omron')
-                    ? '<div><span class="device-source-badge omron">🩺 OMRON · Health Connect</span></div>'
-                    : (r.source === 'health-connect' ? '<div><span class="device-source-badge">Health Connect</span></div>' : '');
+                    ? '<div class="source-line"><span class="device-source-badge omron">🩺 OMRON · Health Connect</span></div>'
+                    : (r.source === 'health-connect' ? '<div class="source-line"><span class="device-source-badge">Health Connect</span></div>' : '');
 
                 htmlContent += `
                     <div class="report-item ${riClass}" onclick="apriDettagli(${r.max}, ${r.min}, ${r.bpm}, '${r.label}')">
@@ -1220,15 +1314,8 @@
             });
 
             listaEl.innerHTML = htmlContent;
-            document.getElementById('avg-max').innerText = Math.round(sumMax / appData.length);
-            document.getElementById('avg-min').innerText = Math.round(sumMin / appData.length);
-            const avgBpmEl = document.getElementById('avg-bpm');
-            const countEl = document.getElementById('measure-count');
-            const bpmRows = appData.filter(r => r.bpm > 0);
-            if (avgBpmEl) avgBpmEl.innerText = bpmRows.length ? Math.round(bpmRows.reduce((a,r)=>a+r.bpm,0)/bpmRows.length) : '-';
-            if (countEl) countEl.innerText = appData.length;
             aggiornaDashboardPremium(appData);
-            disegnaGrafico();
+            aggiornaAnalisiPremium();
         }
 
         window.onload = () => {
@@ -1471,102 +1558,163 @@
         function apriModalPDF() { if(appData.length === 0) { alert("Nessun dato da esportare!"); return; } document.getElementById('pdfNome').value = ""; apriModal('pdfModal'); }
         function confermaPDF() { const nome = document.getElementById('pdfNome').value.trim(); if(!nome) { alert("Per favore, inserisci un nome per il referto."); return; } chiudiModal('pdfModal'); scaricaPDF(nome); }
 
-        function disegnaGrafico() {
+        function setAnalysisPeriod(days, btn) {
+            analysisDays = Number(days) || 0;
+            document.querySelectorAll('.analysis-filter').forEach(x=>x.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            aggiornaAnalisiPremium();
+        }
+
+        function setAnalysisSeries(series, btn) {
+            analysisSeries = series || 'all';
+            document.querySelectorAll('.analysis-tab').forEach(x=>x.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            disegnaGrafico(getAnalysisRecords());
+        }
+
+        function getAnalysisRecords() {
+            const all=[...appData].filter(r=>r.max>0&&r.min>0).sort((a,b)=>a.rawDate-b.rawDate);
+            if (!analysisDays) return all;
+            const cutoff=Date.now()-analysisDays*86400000;
+            return all.filter(r=>r.rawDate.getTime()>=cutoff);
+        }
+
+        function avgOf(rows,key) {
+            const vals=rows.map(r=>Number(r[key])).filter(v=>Number.isFinite(v)&&v>0);
+            return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
+        }
+
+        function setDelta(id,current,previous,suffix='') {
+            const el=document.getElementById(id); if(!el) return;
+            if(current==null||previous==null){el.className='metric-delta flat';el.innerText='Nessun confronto';return;}
+            const delta=Math.round(current-previous);
+            if(Math.abs(delta)<1){el.className='metric-delta flat';el.innerText='● stabile vs prima';return;}
+            el.className='metric-delta '+(delta>0?'up':'down');
+            el.innerText=(delta>0?'▲ +':'▼ ')+delta+(suffix||'')+' vs prima';
+        }
+
+        function aggiornaAnalisiPremium() {
+            const rows=getAnalysisRecords();
+            const all=[...appData].filter(r=>r.max>0&&r.min>0).sort((a,b)=>a.rawDate-b.rawDate);
+            const label=document.getElementById('analysisPeriodLabel');
+            if(label) label.innerText=analysisDays ? ('Ultimi '+analysisDays+' giorni') : 'Tutto lo storico';
+
+            if(!rows.length){
+                ['avg-max','avg-min','avg-bpm'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerText='-'});
+                const mc=document.getElementById('measure-count'); if(mc)mc.innerText='0';
+                const sb=document.getElementById('analysisSummaryBp'); if(sb)sb.innerText='--/--';
+                const sn=document.getElementById('analysisSummaryNote'); if(sn)sn.innerText='Nessun rilievo nel periodo selezionato.';
+                if(chartInstance)chartInstance.destroy(); if(pieChartInstance)pieChartInstance.destroy();
+                return;
+            }
+
+            const maxAvg=avgOf(rows,'max'), minAvg=avgOf(rows,'min'), bpmAvg=avgOf(rows,'bpm');
+            document.getElementById('avg-max').innerText=Math.round(maxAvg);
+            document.getElementById('avg-min').innerText=Math.round(minAvg);
+            document.getElementById('avg-bpm').innerText=bpmAvg?Math.round(bpmAvg):'-';
+            document.getElementById('measure-count').innerText=rows.length;
+            document.getElementById('analysisSummaryBp').innerText=Math.round(maxAvg)+'/'+Math.round(minAvg);
+
+            const high=rows.filter(r=>r.label.includes('Alta')).length;
+            const normal=rows.filter(r=>r.label.includes('Normale')).length;
+            const low=rows.filter(r=>r.label.includes('Bassa')).length;
+            const highPct=Math.round(high*100/rows.length);
+            const mainBadge=document.getElementById('analysisMainBadge');
+            const note=document.getElementById('analysisSummaryNote');
+            if(high>=normal&&high>=low){mainBadge.innerText='Prevalenza alta';note.innerText=high+' rilievi sopra soglia su '+rows.length+' ('+highPct+'%).';}
+            else if(normal>=high&&normal>=low){mainBadge.innerText='Prevalenza normale';note.innerText=normal+' rilievi nel range normale su '+rows.length+'.';}
+            else{mainBadge.innerText='Prevalenza bassa';note.innerText=low+' rilievi bassi su '+rows.length+'.';}
+
+            let previous=[];
+            if(analysisDays){
+                const now=Date.now(), start=now-analysisDays*86400000, prevStart=start-analysisDays*86400000;
+                previous=all.filter(r=>r.rawDate.getTime()>=prevStart&&r.rawDate.getTime()<start);
+            } else {
+                const mid=Math.floor(all.length/2);
+                previous=all.slice(0,mid);
+            }
+            const currentForCompare=analysisDays?rows:all.slice(Math.floor(all.length/2));
+
+            setDelta('delta-max',avgOf(currentForCompare,'max'),avgOf(previous,'max'),' mmHg');
+            setDelta('delta-min',avgOf(currentForCompare,'min'),avgOf(previous,'min'),' mmHg');
+            setDelta('delta-bpm',avgOf(currentForCompare,'bpm'),avgOf(previous,'bpm'),' bpm');
+            setDelta('delta-count',currentForCompare.length,previous.length,'');
+
+            const cMax=avgOf(currentForCompare,'max'), cMin=avgOf(currentForCompare,'min');
+            const pMax=avgOf(previous,'max'), pMin=avgOf(previous,'min');
+            document.getElementById('compareCurrent').innerText=(cMax&&cMin)?Math.round(cMax)+'/'+Math.round(cMin):'--/--';
+            document.getElementById('comparePrevious').innerText=(pMax&&pMin)?Math.round(pMax)+'/'+Math.round(pMin):'--/--';
+            document.getElementById('compareCurrentCount').innerText=currentForCompare.length+' rilievi';
+            document.getElementById('comparePreviousCount').innerText=previous.length+' rilievi';
+
+            const trend=document.getElementById('analysisInsightTrend');
+            if(previous.length&&cMax&&pMax){
+                const ds=cMax-pMax, dd=cMin-pMin;
+                if(ds>3||dd>3) trend.innerText='La media recente è aumentata rispetto al periodo precedente.';
+                else if(ds<-3||dd<-3) trend.innerText='La media recente è diminuita rispetto al periodo precedente.';
+                else trend.innerText='Le medie risultano abbastanza stabili rispetto al periodo precedente.';
+            } else trend.innerText='Non ci sono ancora abbastanza dati per un confronto affidabile.';
+
+            const morning=rows.filter(r=>r.rawDate.getHours()<12), evening=rows.filter(r=>r.rawDate.getHours()>=18);
+            const tm=document.getElementById('analysisInsightTime');
+            if(morning.length>=2&&evening.length>=2){
+                const m=(avgOf(morning,'max')||0)+(avgOf(morning,'min')||0);
+                const e=(avgOf(evening,'max')||0)+(avgOf(evening,'min')||0);
+                tm.innerText=Math.abs(m-e)<6?'Mattino e sera risultano simili nel periodo.':(m>e?'I valori risultano mediamente più alti al mattino.':'I valori risultano mediamente più alti la sera.');
+            } else tm.innerText='Servono almeno alcuni rilievi sia al mattino sia alla sera per confrontarli.';
+
+            const omron=rows.filter(r=>String(r.healthConnectSource||'').toLowerCase().includes('omron')).length;
+            const src=document.getElementById('analysisInsightSource');
+            src.innerText=omron ? (omron+' rilievi del periodo provengono da OMRON tramite Health Connect.') : 'Nel periodo selezionato non risultano rilievi identificati come OMRON.';
+
+            document.getElementById('distributionCaption').innerText=rows.length+' rilievi';
+            document.getElementById('donutCenterValue').innerText=highPct+'%';
+            document.getElementById('donutCenterLabel').innerText='sopra soglia';
+
+            disegnaGrafico(rows);
+        }
+
+        function disegnaGrafico(rowsInput) {
+            const rows=Array.isArray(rowsInput)?rowsInput:getAnalysisRecords();
             const ctx = document.getElementById('myChart').getContext('2d');
             const ctxPie = document.getElementById('pieChart').getContext('2d');
-            const labels = appData.map(d => d.data.split(',')[0].substring(0,5));
-            const dataMax = appData.map(d => d.max);
-            const dataMin = appData.map(d => d.min);
 
             if(chartInstance) chartInstance.destroy();
             if(pieChartInstance) pieChartInstance.destroy();
+            if(!rows.length) return;
 
             Chart.defaults.font.family = "'Nunito', sans-serif";
             Chart.defaults.font.weight = "800";
 
-            const gradMax = ctx.createLinearGradient(0,0,0,240);
-            gradMax.addColorStop(0,'rgba(255,42,95,.20)');
-            gradMax.addColorStop(1,'rgba(255,42,95,.015)');
-            const gradMin = ctx.createLinearGradient(0,0,0,240);
-            gradMin.addColorStop(0,'rgba(0,122,255,.16)');
-            gradMin.addColorStop(1,'rgba(0,122,255,.01)');
+            const labels=rows.map(d=>d.rawDate.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'}));
+            const gradMax=ctx.createLinearGradient(0,0,0,250); gradMax.addColorStop(0,'rgba(255,42,95,.18)'); gradMax.addColorStop(1,'rgba(255,42,95,0)');
+            const gradMin=ctx.createLinearGradient(0,0,0,250); gradMin.addColorStop(0,'rgba(0,122,255,.14)'); gradMin.addColorStop(1,'rgba(0,122,255,0)');
+            const datasets=[];
 
-            chartInstance = new Chart(ctx, {
-                type:'line',
-                data:{
-                    labels,
-                    datasets:[
-                        {
-                            label:'Sistolica (MAX)', data:dataMax,
-                            borderColor:'#FF2A5F', backgroundColor:gradMax,
-                            tension:.36, fill:true, pointBackgroundColor:'#FF2A5F',
-                            pointRadius:3.5, pointHoverRadius:6, pointBorderWidth:2, pointBorderColor:'#fff'
-                        },
-                        {
-                            label:'Diastolica (MIN)', data:dataMin,
-                            borderColor:'#007AFF', backgroundColor:gradMin,
-                            tension:.36, fill:true, pointBackgroundColor:'#007AFF',
-                            pointRadius:3.5, pointHoverRadius:6, pointBorderWidth:2, pointBorderColor:'#fff'
-                        }
-                    ]
-                },
-                options:{
-                    responsive:true,
-                    interaction:{mode:'index',intersect:false},
-                    plugins:{
-                        legend:{position:'top',labels:{usePointStyle:true,boxWidth:8,padding:16}},
-                        datalabels:{display:false},
-                        tooltip:{backgroundColor:'rgba(17,19,26,.94)',padding:12,cornerRadius:12}
-                    },
-                    scales:{
-                        y:{
-                            suggestedMin:50,suggestedMax:160,
-                            ticks:{maxTicksLimit:5,color:'#7E8492'},
-                            grid:{color:'rgba(18,24,40,.055)',drawBorder:false}
-                        },
-                        x:{
-                            grid:{display:false,drawBorder:false},
-                            ticks:{autoSkip:true,maxTicksLimit:7,maxRotation:45,minRotation:45,color:'#7E8492'}
-                        }
-                    }
-                }
-            });
+            if(analysisSeries==='all'||analysisSeries==='max') datasets.push({label:'Sistolica MAX',data:rows.map(r=>r.max),borderColor:'#FF2A5F',backgroundColor:gradMax,tension:.34,fill:analysisSeries!=='all',pointRadius:2.7,pointHoverRadius:6,pointBackgroundColor:'#FF2A5F',pointBorderColor:'#fff',pointBorderWidth:1.5});
+            if(analysisSeries==='all'||analysisSeries==='min') datasets.push({label:'Diastolica MIN',data:rows.map(r=>r.min),borderColor:'#007AFF',backgroundColor:gradMin,tension:.34,fill:analysisSeries!=='all',pointRadius:2.7,pointHoverRadius:6,pointBackgroundColor:'#007AFF',pointBorderColor:'#fff',pointBorderWidth:1.5});
+            if(analysisSeries==='bpm') datasets.push({label:'BPM',data:rows.map(r=>r.bpm||null),borderColor:'#8E5CFF',backgroundColor:'rgba(142,92,255,.08)',tension:.34,fill:true,pointRadius:2.7,pointHoverRadius:6,pointBackgroundColor:'#8E5CFF',pointBorderColor:'#fff',pointBorderWidth:1.5});
+
+            // soglie visive come dataset tratteggiati
+            if(analysisSeries==='all'||analysisSeries==='max') datasets.push({label:'Soglia MAX 135',data:rows.map(()=>135),borderColor:'rgba(255,42,95,.30)',borderDash:[5,5],borderWidth:1.2,pointRadius:0,fill:false});
+            if(analysisSeries==='all'||analysisSeries==='min') datasets.push({label:'Soglia MIN 85',data:rows.map(()=>85),borderColor:'rgba(0,122,255,.28)',borderDash:[5,5],borderWidth:1.2,pointRadius:0,fill:false});
+
+            chartInstance=new Chart(ctx,{type:'line',data:{labels,datasets},options:{
+                responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+                plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,padding:12,font:{size:9},filter:item=>!item.text.startsWith('Soglia')}},
+                    datalabels:{display:false},
+                    tooltip:{backgroundColor:'rgba(17,19,26,.96)',padding:12,cornerRadius:13,callbacks:{afterTitle:(items)=>{const r=rows[items[0].dataIndex];return r?new Date(r.rawDate).toLocaleString('it-IT'):'';}}}},
+                scales:{y:{suggestedMin:analysisSeries==='bpm'?45:50,suggestedMax:analysisSeries==='bpm'?110:165,ticks:{maxTicksLimit:6,color:'#7E8492',font:{size:9}},grid:{color:'rgba(18,24,40,.05)',drawBorder:false}},
+                    x:{grid:{display:false},ticks:{autoSkip:true,maxTicksLimit:6,maxRotation:0,minRotation:0,color:'#7E8492',font:{size:9}}}}
+            }});
 
             let countAlta=0,countNormale=0,countBassa=0;
-            appData.forEach(d=>{
-                if(d.label.includes('Alta')) countAlta++;
-                else if(d.label.includes('Bassa')) countBassa++;
-                else countNormale++;
-            });
-
-            pieChartInstance = new Chart(ctxPie,{
-                type:'doughnut',
-                data:{
-                    labels:['Alta','Normale','Bassa'],
-                    datasets:[{
-                        data:[countAlta,countNormale,countBassa],
-                        backgroundColor:['#FF2A5F','#34C759','#FF9500'],
-                        borderWidth:5,borderColor:'#ffffff',hoverOffset:10
-                    }]
-                },
-                options:{
-                    responsive:true,maintainAspectRatio:false,cutout:'72%',
-                    layout:{padding:{top:6,bottom:6}},
-                    animation:{animateScale:true,animateRotate:true,duration:1100,easing:'easeOutQuart'},
-                    plugins:{
-                        legend:{position:'bottom',labels:{usePointStyle:true,padding:20,font:{size:13}}},
-                        datalabels:{
-                            color:'#ffffff',font:{weight:'900',size:16},
-                            textShadowColor:'rgba(0,0,0,.22)',textShadowBlur:3,
-                            formatter:(value,context)=>{
-                                if(value===0) return null;
-                                const sum=context.chart.data.datasets[0].data.reduce((a,b)=>a+b,0);
-                                return Math.round((value*100)/sum)+'%';
-                            }
-                        }
-                    }
-                }
-            });
+            rows.forEach(d=>{if(d.label.includes('Alta'))countAlta++;else if(d.label.includes('Bassa'))countBassa++;else countNormale++;});
+            pieChartInstance=new Chart(ctxPie,{type:'doughnut',data:{labels:['Alta','Normale','Bassa'],datasets:[{data:[countAlta,countNormale,countBassa],backgroundColor:['#FF2A5F','#34C759','#FF9500'],borderWidth:4,borderColor:'#fff',hoverOffset:8}]},options:{
+                responsive:true,maintainAspectRatio:false,cutout:'76%',
+                plugins:{legend:{position:'bottom',labels:{usePointStyle:true,padding:16,font:{size:11}}},datalabels:{display:false}},
+                animation:{duration:800,easing:'easeOutQuart'}
+            }});
         }
 
         async function azzeraArchivio() {
