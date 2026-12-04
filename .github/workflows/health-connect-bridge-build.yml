@@ -23,8 +23,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Decode stable keystore
-        run: base64 -d heart-monitor-update.jks.b64 > app/heart-monitor-update.jks
       - name: Build debug APK
         run: gradle :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
