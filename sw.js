@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heart-monitor-v26-auto-sync-bridge';
+const CACHE_NAME = 'heart-monitor-v27-encrypted-auto-sync';
 const APP_SHELL = [
     './',
     './index.html',
