@@ -1,4 +1,4 @@
-const CACHE_NAME = 'heart-monitor-v30-light-medical-report';
+const CACHE_NAME = 'heart-monitor-v31-pressure-detail-report';
 const APP_SHELL = [
     './',
     './index.html',
