@@ -2012,7 +2012,7 @@
             return [...map.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(r=>({
                 isoDate:r.date,
                 date:new Date(r.date+'T12:00:00').toLocaleDateString('it-IT'),
-                sys:avg(r.sys), dia:avg(r.dia),
+                sys:avg(r.sys), dia:avg(r.dia), bpCount:Math.min(r.sys.length,r.dia.length),
                 hr:avg(r.hr), spo2:avg(r.spo2), hrv:avg(r.hrv),
                 steps:r.steps || null, sleep:avg(r.sleep)
             }));
@@ -2122,11 +2122,19 @@
                     if(bpRows.length){
                         doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(30,32,38);
                         doc.text('Pressione arteriosa - OMRON',14,y);
-                        const c=hcPdfCreateChart(1000,330);
+                        const bpToday = bpRows.filter(x=>new Date(x.time).toLocaleDateString('it-IT')===new Date().toLocaleDateString('it-IT')).length;
+                        doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(100,105,115);
+                        doc.text(bpToday ? (bpToday+' misurazioni oggi · ogni punto corrisponde a un singolo rilievo') : (bpRows.length+' misurazioni nel periodo'),14,y+4);
+                        const c=hcPdfCreateChart(1000,350);
                         const chart=new Chart(c.getContext('2d'),{
                             type:'line',
                             data:{
-                                labels:bpRows.map(x=>new Date(x.time).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})),
+                                labels:bpRows.map(x=>{
+                                    const dt=new Date(x.time);
+                                    const d=dt.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'});
+                                    const h=dt.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+                                    return d+' '+h;
+                                }),
                                 datasets:[
                                     {label:'Sistolica',data:bpRows.map(x=>Number(x.systolic)),borderColor:'#FF2A5F',backgroundColor:'rgba(255,42,95,.08)',tension:.25,pointRadius:3},
                                     {label:'Diastolica',data:bpRows.map(x=>Number(x.diastolic)),borderColor:'#007AFF',backgroundColor:'rgba(0,122,255,.06)',tension:.25,pointRadius:3}
@@ -2136,9 +2144,9 @@
                                 scales:{x:{ticks:{maxRotation:35,minRotation:35,font:{size:9},color:'#616775'},grid:{display:false}},y:{suggestedMin:50,suggestedMax:170,ticks:{color:'#616775'},grid:{color:'rgba(18,24,40,.06)'}}}}
                         });
                         const white=hcCanvasWithWhiteBackground(c);
-                        doc.addImage(white.toDataURL('image/jpeg',.94),'JPEG',14,y+4,182,60);
+                        doc.addImage(white.toDataURL('image/jpeg',.94),'JPEG',14,y+7,182,60);
                         chart.destroy();
-                        y+=69;
+                        y+=72;
                     }
 
                     // Wearable chart - only datasets that have data
@@ -2230,7 +2238,7 @@
 
                     const tableBody = daily.map(r=>[
                         r.date,
-                        (r.sys!=null&&r.dia!=null) ? Math.round(r.sys)+'/'+Math.round(r.dia) : '--',
+                        (r.sys!=null&&r.dia!=null) ? (Math.round(r.sys)+'/'+Math.round(r.dia)+(r.bpCount>1?' · '+r.bpCount+' ril.':'')) : '--',
                         r.hr!=null ? r.hr.toFixed(0) : '--',
                         r.spo2!=null ? r.spo2.toFixed(1) : '--',
                         r.hrv!=null ? r.hrv.toFixed(0) : '--',
@@ -2248,6 +2256,41 @@
                         styles:{font:'helvetica',fontSize:7.1,halign:'center',cellPadding:1.75,textColor:[40,42,48]},
                         margin:{left:14,right:14}
                     });
+
+                    if(bpRows.length){
+                        let detailY=doc.lastAutoTable.finalY+8;
+                        const requiredHeight = 16 + bpRows.length * 5;
+                        if(detailY + requiredHeight > 275){
+                            doc.addPage();
+                            detailY=18;
+                        }
+                        doc.setFont('helvetica','bold');
+                        doc.setFontSize(11);
+                        doc.setTextColor(30,32,38);
+                        doc.text('Dettaglio pressione - singoli rilievi',14,detailY);
+
+                        const bpDetailRows=bpRows.map(x=>{
+                            const dt=new Date(x.time);
+                            return [
+                                dt.toLocaleDateString('it-IT'),
+                                dt.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),
+                                Math.round(Number(x.systolic)),
+                                Math.round(Number(x.diastolic)),
+                                Number.isFinite(Number(x.bpm))&&Number(x.bpm)>0 ? Math.round(Number(x.bpm)) : '--'
+                            ];
+                        });
+
+                        doc.autoTable({
+                            startY:detailY+4,
+                            head:[['Data','Ora','Sistolica','Diastolica','BPM']],
+                            body:bpDetailRows,
+                            theme:'striped',
+                            headStyles:{fillColor:[0,122,255],textColor:[255,255,255],fontStyle:'bold'},
+                            alternateRowStyles:{fillColor:[248,249,252]},
+                            styles:{font:'helvetica',fontSize:7.3,halign:'center',cellPadding:1.75,textColor:[40,42,48]},
+                            margin:{left:14,right:14}
+                        });
+                    }
 
                     let noteY=doc.lastAutoTable.finalY+6;
                     if(noteY>272){doc.addPage();noteY=18;}
