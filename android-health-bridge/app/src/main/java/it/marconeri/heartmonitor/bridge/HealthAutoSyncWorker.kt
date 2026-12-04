@@ -12,6 +12,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -106,7 +111,8 @@ class HealthAutoSyncWorker(
             }
 
             val root = buildSnapshot(client)
-            uploadToGitHub(token, root.toString(2))
+            val encrypted = encryptPayload(token, root.toString())
+            uploadToGitHub(token, encrypted)
 
             val now = Instant.now().toString()
             prefs.edit()
@@ -255,6 +261,27 @@ class HealthAutoSyncWorker(
         root.put("sources", JSONArray(sources.toList()))
         root.put("data", data)
         return root
+    }
+
+    private fun encryptPayload(token: String, plaintext: String): String {
+        val keyBytes = MessageDigest.getInstance("SHA-256")
+            .digest(("heart-monitor-auto-sync-v1|" + token).toByteArray(Charsets.UTF_8))
+        val key = SecretKeySpec(keyBytes, "AES")
+        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
+        val encrypted = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+
+        fun b64url(bytes: ByteArray): String =
+            Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+
+        return JSONObject()
+            .put("schema", "heart-monitor-auto-sync-encrypted-v1")
+            .put("alg", "AES-256-GCM")
+            .put("iv", b64url(iv))
+            .put("ciphertext", b64url(encrypted))
+            .toString()
     }
 
     private fun uploadToGitHub(token: String, content: String) {
