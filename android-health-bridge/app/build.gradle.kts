@@ -11,8 +11,8 @@ android {
         applicationId = "it.marconeri.heartmonitor.bridge"
         minSdk = 28
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2-direct-sync"
+        versionCode = 4
+        versionName = "1.3-auto-sync"
     }
 
     signingConfigs {
@@ -44,4 +44,5 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.health.connect:connect-client:1.1.0")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
 }
