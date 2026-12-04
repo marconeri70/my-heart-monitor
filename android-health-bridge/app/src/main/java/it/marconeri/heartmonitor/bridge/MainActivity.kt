@@ -11,6 +11,7 @@ import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.*
@@ -28,6 +29,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var summary: TextView
     private lateinit var daysSpinner: Spinner
+    private lateinit var autoSyncStatus: TextView
     private var exportJson: String? = null
     private var pressureSyncPayload: String? = null
 
@@ -41,6 +43,15 @@ class MainActivity : AppCompatActivity() {
         HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class),
         HealthPermission.getReadPermission(SleepSessionRecord::class)
     )
+
+    private fun requestedPermissions(client: HealthConnectClient): Set<String> {
+        val out = permissions.toMutableSet()
+        if (client.features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND) ==
+            HealthConnectFeatures.FEATURE_STATUS_AVAILABLE) {
+            out += HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND
+        }
+        return out
+    }
 
     private val permissionLauncher =
         registerForActivityResult(PermissionController.createRequestPermissionResultContract()) {
@@ -74,7 +85,7 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.rgb(17,19,26))
         })
         root.addView(text(
-            "Importa in modo controllato i dati che QRing o altre app scrivono in Health Connect. Nessun collegamento Bluetooth diretto all’anello.",
+            "Legge Health Connect e sincronizza automaticamente QRing e OMRON con Heart Monitor, senza collegamento Bluetooth diretto ai dispositivi.",
             15, false
         ).apply { setPadding(0, dp(8), 0, dp(14)) })
 
@@ -85,10 +96,11 @@ class MainActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val client = getClientOrNull() ?: return@launch
                 val granted = client.permissionController.getGrantedPermissions()
-                if (granted.containsAll(permissions)) {
-                    status.text = "✅ Permessi Health Connect già concessi."
+                val requested = requestedPermissions(client)
+                if (granted.containsAll(requested)) {
+                    status.text = "✅ Permessi Health Connect già concessi, incluso l’accesso in background."
                 } else {
-                    permissionLauncher.launch(permissions)
+                    permissionLauncher.launch(requested)
                 }
             }
         }))
@@ -99,6 +111,103 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {
                 startActivity(Intent(Settings.ACTION_APPLICATION_SETTINGS))
             }
+        }, secondary = true))
+
+        root.addView(text("AUTO SYNC QRING + OMRON", 12, true).apply {
+            setPadding(0, dp(18), 0, dp(6))
+            setTextColor(Color.rgb(126,132,146))
+        })
+
+        val prefs = getSharedPreferences(HealthAutoSyncWorker.PREFS, MODE_PRIVATE)
+        val tokenInput = EditText(this).apply {
+            hint = "Token GitHub"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setText(prefs.getString(HealthAutoSyncWorker.KEY_TOKEN, ""))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setBackgroundColor(Color.WHITE)
+        }
+        root.addView(tokenInput, LinearLayout.LayoutParams(-1, dp(58)))
+
+        val autoSwitch = Switch(this).apply {
+            text = "Sincronizzazione automatica ogni 15 minuti"
+            textSize = 14f
+            isChecked = prefs.getBoolean(HealthAutoSyncWorker.KEY_ENABLED, false)
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+        }
+        root.addView(autoSwitch)
+
+        autoSyncStatus = text("", 12, false).apply {
+            setTextColor(Color.rgb(90,96,108))
+            setPadding(dp(4), dp(4), dp(4), dp(6))
+        }
+        root.addView(autoSyncStatus)
+
+        fun refreshAutoStatus() {
+            val p = getSharedPreferences(HealthAutoSyncWorker.PREFS, MODE_PRIVATE)
+            val last = p.getString(HealthAutoSyncWorker.KEY_LAST_SYNC, null)
+            val result = p.getString(HealthAutoSyncWorker.KEY_LAST_RESULT, null)
+            autoSyncStatus.text = buildString {
+                append(if (p.getBoolean(HealthAutoSyncWorker.KEY_ENABLED, false)) "✅ Auto Sync attivo" else "⏸️ Auto Sync disattivato")
+                if (!last.isNullOrBlank()) append("\nUltima sincronizzazione: ").append(last.replace("T"," ").replace("Z",""))
+                if (!result.isNullOrBlank() && result != "OK") append("\nUltimo esito: ").append(result)
+            }
+        }
+        refreshAutoStatus()
+
+        root.addView(button("SALVA E ATTIVA AUTO SYNC", action = {
+            lifecycleScope.launch {
+                val client = getClientOrNull() ?: return@launch
+                val requested = requestedPermissions(client)
+                val granted = client.permissionController.getGrantedPermissions()
+                if (!granted.containsAll(requested)) {
+                    permissionLauncher.launch(requested)
+                    status.text = "Concedi i permessi richiesti, poi premi di nuovo SALVA E ATTIVA AUTO SYNC."
+                    return@launch
+                }
+
+                val token = tokenInput.text.toString().trim()
+                if (token.isBlank()) {
+                    Toast.makeText(this@MainActivity, "Inserisci il token GitHub usato da Heart Monitor", Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+
+                getSharedPreferences(HealthAutoSyncWorker.PREFS, MODE_PRIVATE).edit()
+                    .putString(HealthAutoSyncWorker.KEY_TOKEN, token)
+                    .putBoolean(HealthAutoSyncWorker.KEY_ENABLED, true)
+                    .apply()
+                autoSwitch.isChecked = true
+                HealthAutoSyncWorker.schedule(this@MainActivity)
+                HealthAutoSyncWorker.runNow(this@MainActivity)
+                status.text = "✅ Auto Sync attivato. Prima sincronizzazione avviata."
+                refreshAutoStatus()
+            }
+        }))
+
+        autoSwitch.setOnCheckedChangeListener { _, checked ->
+            val p = getSharedPreferences(HealthAutoSyncWorker.PREFS, MODE_PRIVATE)
+            p.edit().putBoolean(HealthAutoSyncWorker.KEY_ENABLED, checked).apply()
+            if (checked) {
+                if (p.getString(HealthAutoSyncWorker.KEY_TOKEN, "").isNullOrBlank()) {
+                    autoSwitch.isChecked = false
+                    Toast.makeText(this, "Salva prima il token GitHub", Toast.LENGTH_LONG).show()
+                } else {
+                    HealthAutoSyncWorker.schedule(this)
+                    HealthAutoSyncWorker.runNow(this)
+                }
+            } else {
+                HealthAutoSyncWorker.cancel(this)
+            }
+            refreshAutoStatus()
+        }
+
+        root.addView(button("SINCRONIZZA ADESSO", action = {
+            val p = getSharedPreferences(HealthAutoSyncWorker.PREFS, MODE_PRIVATE)
+            if (!p.getBoolean(HealthAutoSyncWorker.KEY_ENABLED, false)) {
+                Toast.makeText(this, "Attiva prima Auto Sync", Toast.LENGTH_SHORT).show()
+                return@button
+            }
+            HealthAutoSyncWorker.runNow(this)
+            status.text = "⏳ Sincronizzazione automatica richiesta."
         }, secondary = true))
 
         root.addView(text("PERIODO DA IMPORTARE", 12, true).apply {
@@ -165,9 +274,10 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val client = getClientOrNull() ?: return@launch
             val granted = client.permissionController.getGrantedPermissions()
-            if (!granted.containsAll(permissions)) {
+            val requested = requestedPermissions(client)
+            if (!granted.containsAll(requested.filterNot { it == HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND }.toSet())) {
                 status.text = "⚠️ Concedi prima i permessi Health Connect."
-                permissionLauncher.launch(permissions)
+                permissionLauncher.launch(requested)
                 return@launch
             }
 
