@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Base64
 import android.view.View
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,6 +29,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var summary: TextView
     private lateinit var daysSpinner: Spinner
     private var exportJson: String? = null
+    private var pressureSyncPayload: String? = null
 
     private val permissions = setOf(
         HealthPermission.getReadPermission(BloodPressureRecord::class),
@@ -118,7 +120,11 @@ class MainActivity : AppCompatActivity() {
         summary = text("Nessun dato letto.", 14, false)
         root.addView(card(summary))
 
-        root.addView(button("3 · ESPORTA JSON PER HEART MONITOR", action = {
+        root.addView(button("3 · SINCRONIZZA PRESSIONE CON HEART MONITOR", action = {
+            syncPressureToHeartMonitor()
+        }))
+
+        root.addView(button("4 · ESPORTA JSON COMPLETO", action = {
             val json = exportJson
             if (json == null) {
                 Toast.makeText(this, "Prima premi LEGGI DATI", Toast.LENGTH_SHORT).show()
@@ -126,10 +132,10 @@ class MainActivity : AppCompatActivity() {
             }
             val date = java.time.LocalDate.now().toString()
             createFileLauncher.launch("heart-monitor-health-connect-$date.json")
-        }))
+        }, secondary = true))
 
         root.addView(text(
-            "Dati supportati: pressione arteriosa, battito, SpO₂, HRV, passi, distanza, calorie e sonno. Heart Monitor mostrerà anche l’app sorgente indicata da Health Connect, utile per verificare la provenienza dei dati.",
+            "La pressione può essere sincronizzata direttamente con Heart Monitor senza file. L’esportazione JSON resta disponibile per battito, SpO₂, HRV, passi, distanza, calorie e sonno.",
             12, false
         ).apply {
             setPadding(0, dp(16), 0, 0)
@@ -296,6 +302,18 @@ class MainActivity : AppCompatActivity() {
                 root.put("data", data)
                 exportJson = root.toString(2)
 
+                val compactPressure = JSONArray()
+                for (i in 0 until pressure.length()) {
+                    val p = pressure.getJSONObject(i)
+                    compactPressure.put(JSONObject()
+                        .put("t", p.optString("time"))
+                        .put("s", p.optDouble("systolic"))
+                        .put("d", p.optDouble("diastolic"))
+                        .put("b", if (p.isNull("bpm")) JSONObject.NULL else p.optLong("bpm"))
+                        .put("p", p.optString("source")))
+                }
+                pressureSyncPayload = compactPressure.toString()
+
                 val total = pressure.length()+heart.length()+spo2.length()+hrv.length()+steps.length()+distance.length()+calories.length()+sleep.length()
                 summary.text = buildString {
                     append("Record trovati: ").append(total).append("\n\n")
@@ -311,11 +329,40 @@ class MainActivity : AppCompatActivity() {
                     if (sources.isEmpty()) append("Nessuna")
                     else sources.forEach { append("• ").append(it).append("\n") }
                 }
-                status.text = if (total > 0) "✅ Dati letti. Ora puoi esportare il file JSON." else "⚠️ Nessun dato trovato nel periodo scelto."
+                status.text = if (total > 0) {
+                    if (pressure.length() > 0) "✅ Dati letti. Puoi sincronizzare subito la pressione con Heart Monitor."
+                    else "✅ Dati letti. Nessuna pressione trovata nel periodo scelto."
+                } else "⚠️ Nessun dato trovato nel periodo scelto."
             } catch (e: Exception) {
                 status.text = "❌ Lettura non riuscita: ${e.message ?: e.javaClass.simpleName}"
                 summary.text = "Controlla i permessi e verifica che QRing stia realmente scrivendo in Health Connect."
             }
+        }
+    }
+
+    private fun syncPressureToHeartMonitor() {
+        val payload = pressureSyncPayload
+        if (payload == null) {
+            Toast.makeText(this, "Prima premi LEGGI DATI", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val rows = try { JSONArray(payload) } catch (_: Exception) { JSONArray() }
+        if (rows.length() == 0) {
+            Toast.makeText(this, "Nessuna misurazione di pressione da sincronizzare", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val encoded = Base64.encodeToString(
+            payload.toByteArray(Charsets.UTF_8),
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        )
+        val uri = Uri.parse("https://marconeri70.github.io/my-heart-monitor/?hcbp=$encoded")
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            status.text = "✅ Apertura Heart Monitor… Le pressioni verranno importate senza duplicati."
+        } catch (e: Exception) {
+            status.text = "❌ Non riesco ad aprire Heart Monitor: ${e.message ?: e.javaClass.simpleName}"
         }
     }
 
