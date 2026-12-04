@@ -11,8 +11,23 @@ android {
         applicationId = "it.marconeri.heartmonitor.bridge"
         minSdk = 28
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1-blood-pressure"
+        versionCode = 3
+        versionName = "1.2-direct-sync"
+    }
+
+    signingConfigs {
+        create("stable") {
+            storeFile = file("heart-monitor-update.jks")
+            storePassword = "HeartMonitor2026"
+            keyAlias = "heartmonitor"
+            keyPassword = "HeartMonitor2026"
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("stable")
+        }
     }
 
     buildFeatures { buildConfig = true }
