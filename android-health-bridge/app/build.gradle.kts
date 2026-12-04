@@ -15,21 +15,6 @@ android {
         versionName = "1.3-auto-sync"
     }
 
-    signingConfigs {
-        create("stable") {
-            storeFile = file("heart-monitor-update.jks")
-            storePassword = "HeartMonitor2026"
-            keyAlias = "heartmonitor"
-            keyPassword = "HeartMonitor2026"
-        }
-    }
-
-    buildTypes {
-        getByName("debug") {
-            signingConfig = signingConfigs.getByName("stable")
-        }
-    }
-
     buildFeatures { buildConfig = true }
 
     compileOptions {
