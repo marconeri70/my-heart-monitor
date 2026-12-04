@@ -1934,15 +1934,72 @@
             return out;
         }
 
+        function hcPdfTimestampFor(type, row) {
+            if(type==='sleep'||type==='steps'||type==='distance'||type==='calories') return row.endTime || row.startTime || null;
+            return row.time || null;
+        }
+
+        function hcPdfFilteredRoot(root) {
+            const days = Number(root?.days) || 0;
+            const generated = root?.generatedAt ? new Date(root.generatedAt) : new Date();
+            const endMs = generated.getTime();
+            const startMs = days ? (endMs - days * 86400000) : -Infinity;
+            const out = {
+                schema: root?.schema || 'heart-monitor-health-connect-v1',
+                generatedAt: generated.toISOString(),
+                days,
+                sources: [],
+                data: {}
+            };
+            const types=['bloodPressure','heartRate','oxygenSaturation','hrv','steps','distance','calories','sleep'];
+            const sourceSet=new Set();
+
+            types.forEach(type=>{
+                const rows=Array.isArray(root?.data?.[type]) ? root.data[type] : [];
+                out.data[type]=rows.filter(row=>{
+                    const ts=hcPdfTimestampFor(type,row);
+                    if(!ts) return false;
+                    const ms=new Date(ts).getTime();
+                    const keep=Number.isFinite(ms)&&ms>=startMs&&ms<=endMs+60000;
+                    if(keep && row.source) sourceSet.add(String(row.source));
+                    return keep;
+                });
+            });
+            out.sources=[...sourceSet];
+            out.periodStart = Number.isFinite(startMs) ? new Date(startMs).toISOString() : null;
+            out.periodEnd = generated.toISOString();
+            return out;
+        }
+
+        function hcFriendlySource(src) {
+            const s=String(src||'');
+            if(s==='com.app.cq.ring') return 'QRing';
+            if(s.toLowerCase().includes('omron')) return 'OMRON connect';
+            if(s.toLowerCase().includes('healthconnect')) return 'Health Connect';
+            return s;
+        }
+
+        function hcPdfCreateChart(width=900,height=360) {
+            const c=document.createElement('canvas');
+            c.width=width;c.height=height;
+            return c;
+        }
+
         function hcAggregateDailyForPdf(root) {
             const d = root.data || {};
             const map = new Map();
             const rowFor = (ts) => {
                 const key = hcDayKey(ts);
-                if (!map.has(key)) map.set(key,{date:key,hr:[],spo2:[],hrv:[],steps:0,sleep:[]});
+                if (!map.has(key)) map.set(key,{date:key,sys:[],dia:[],hr:[],spo2:[],hrv:[],steps:0,sleep:[]});
                 return map.get(key);
             };
 
+            (d.bloodPressure||[]).forEach(x=>{
+                if(x.time && Number.isFinite(Number(x.systolic)) && Number.isFinite(Number(x.diastolic))){
+                    rowFor(x.time).sys.push(Number(x.systolic));
+                    rowFor(x.time).dia.push(Number(x.diastolic));
+                }
+            });
             (d.heartRate||[]).forEach(x=>{ if(x.time && Number.isFinite(Number(x.bpm))) rowFor(x.time).hr.push(Number(x.bpm)); });
             (d.oxygenSaturation||[]).forEach(x=>{ if(x.time && Number.isFinite(Number(x.percentage))) rowFor(x.time).spo2.push(Number(x.percentage)); });
             (d.hrv||[]).forEach(x=>{ if(x.time && Number.isFinite(Number(x.millis))) rowFor(x.time).hrv.push(Number(x.millis)); });
@@ -1951,27 +2008,27 @@
 
             const avg = arr => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null;
             return [...map.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(r=>({
+                isoDate:r.date,
                 date:new Date(r.date+'T12:00:00').toLocaleDateString('it-IT'),
-                hr:avg(r.hr),
-                spo2:avg(r.spo2),
-                hrv:avg(r.hrv),
-                steps:r.steps || null,
-                sleep:avg(r.sleep)
+                sys:avg(r.sys), dia:avg(r.dia),
+                hr:avg(r.hr), spo2:avg(r.spo2), hrv:avg(r.hrv),
+                steps:r.steps || null, sleep:avg(r.sleep)
             }));
         }
 
         function scaricaHcPDF(nomePaziente) {
             setTimeout(() => {
                 try {
-                    const root = readHealthConnectImport();
-                    if (!root || !root.data) throw new Error('Nessun dato Health Connect importato');
+                    const original = readHealthConnectImport();
+                    if (!original || !original.data) throw new Error('Nessun dato Health Connect importato');
 
+                    const root = hcPdfFilteredRoot(original);
                     const d = root.data;
                     const { jsPDF } = window.jspdf;
                     const doc = new jsPDF({unit:'mm',format:'a4'});
-                    const sources = Array.isArray(root.sources) ? root.sources : [];
-                    const generated = root.generatedAt ? new Date(root.generatedAt) : new Date();
+                    const generated = new Date(root.generatedAt);
                     const days = Number(root.days) || 0;
+                    const sources = Array.isArray(root.sources) ? root.sources : [];
 
                     const sys = hcStats(d.bloodPressure,'systolic');
                     const dia = hcStats(d.bloodPressure,'diastolic');
@@ -1985,77 +2042,155 @@
                     const uniqueStepDays = new Set((d.steps||[]).filter(x=>x.endTime).map(x=>hcDayKey(x.endTime))).size;
                     const avgSteps = uniqueStepDays ? Math.round(totalSteps/uniqueStepDays) : null;
 
+                    const pStart = root.periodStart ? new Date(root.periodStart) : null;
+                    const periodLabel = pStart
+                        ? pStart.toLocaleDateString('it-IT')+' - '+generated.toLocaleDateString('it-IT')
+                        : 'Periodo disponibile';
+
+                    // Header
+                    doc.setFillColor(20,25,36);
+                    doc.rect(0,0,210,25,'F');
                     doc.setFillColor(255,42,95);
-                    doc.rect(0,0,210,22,'F');
+                    doc.rect(0,24,210,2,'F');
                     doc.setTextColor(255,255,255);
+                    doc.setFont('helvetica','bold');
                     doc.setFontSize(18);
-                    doc.text('Heart Monitor - Report Health Connect',105,10,{align:'center'});
+                    doc.text('Heart Monitor - Report Salute',14,10);
+                    doc.setFont('helvetica','normal');
                     doc.setFontSize(9);
-                    doc.text('Dati importati da dispositivo indossabile tramite Health Connect',105,16,{align:'center'});
+                    doc.text('Dati Health Connect - pressione OMRON e dati da dispositivo indossabile',14,17);
 
+                    // Patient/period
                     doc.setTextColor(30,32,38);
-                    doc.setFontSize(13);
-                    doc.text('Dati paziente',14,32);
+                    doc.setFont('helvetica','bold');
+                    doc.setFontSize(12);
+                    doc.text('Paziente',14,36);
+                    doc.text('Periodo analizzato',108,36);
+                    doc.setFont('helvetica','normal');
+                    doc.setFontSize(9.5);
+                    doc.text(nomePaziente,14,43);
+                    doc.text('Report: '+new Date().toLocaleString('it-IT'),14,49);
+                    doc.text(periodLabel,108,43);
+                    doc.text((days?days+' giorni':'periodo disponibile')+' - ultimo aggiornamento '+generated.toLocaleString('it-IT'),108,49);
+
+                    // Sources in compact friendly form
+                    doc.setFont('helvetica','bold');
                     doc.setFontSize(10);
-                    doc.text('Nome e cognome: '+nomePaziente,14,39);
-                    doc.text('Report generato: '+new Date().toLocaleString('it-IT'),14,45);
-                    doc.text('Periodo importato: '+(days ? 'ultimi '+days+' giorni' : 'periodo disponibile'),14,51);
-                    doc.text('Import Health Connect: '+generated.toLocaleString('it-IT'),14,57);
+                    doc.text('Sorgenti',14,59);
+                    doc.setFont('helvetica','normal');
+                    const friendly=[...new Set(sources.map(hcFriendlySource))].join('  |  ') || 'Non indicate';
+                    doc.setFontSize(9);
+                    doc.text(doc.splitTextToSize(friendly,182),14,65);
 
-                    doc.setFontSize(13);
-                    doc.text('Origine dati',110,32);
-                    doc.setFontSize(10);
-                    const sourceText = sources.length ? sources.join(', ') : 'non indicata';
-                    const sourceLines = doc.splitTextToSize(sourceText,84);
-                    doc.text(sourceLines,110,39);
+                    // Summary
+                    doc.setFont('helvetica','bold');
+                    doc.setFontSize(12);
+                    doc.text('Riepilogo del periodo',14,78);
 
-                    doc.setFontSize(13);
-                    doc.text('Riepilogo',14,70);
+                    const summaryRows = [];
+                    if(sys&&dia) summaryRows.push(['Pressione',sys.avg.toFixed(0)+'/'+dia.avg.toFixed(0)+' mmHg',
+                        sys.min.toFixed(0)+'-'+sys.max.toFixed(0)+' / '+dia.min.toFixed(0)+'-'+dia.max.toFixed(0),String(sys.count)]);
+                    if(hr) summaryRows.push(['Battito',hr.avg.toFixed(1)+' bpm',hr.min.toFixed(0)+' / '+hr.max.toFixed(0),String(hr.count)]);
+                    if(spo2) summaryRows.push(['SpO2',spo2.avg.toFixed(1)+' %',spo2.min.toFixed(1)+' / '+spo2.max.toFixed(1),String(spo2.count)]);
+                    if(hrv) summaryRows.push(['HRV RMSSD',hrv.avg.toFixed(1)+' ms',hrv.min.toFixed(1)+' / '+hrv.max.toFixed(1),String(hrv.count)]);
+                    if(sleep) summaryRows.push(['Sonno',(sleep.avg/60).toFixed(1)+' h/sessione',
+                        (sleep.min/60).toFixed(1)+' / '+(sleep.max/60).toFixed(1)+' h',String(sleep.count)]);
+                    if(uniqueStepDays) summaryRows.push(['Passi',avgSteps.toLocaleString('it-IT')+' media/giorno',
+                        totalSteps.toLocaleString('it-IT')+' totali',String(uniqueStepDays)+' giorni']);
 
-                    const summaryRows = [
-                        ['Pressione', (sys&&dia) ? sys.avg.toFixed(0)+'/'+dia.avg.toFixed(0)+' mmHg' : '--', (sys&&dia) ? (sys.min.toFixed(0)+'-'+sys.max.toFixed(0)+' / '+dia.min.toFixed(0)+'-'+dia.max.toFixed(0)) : '--', sys ? String(sys.count) : '0'],
-                        ['Battito', hr ? hr.avg.toFixed(1)+' bpm' : '--', hr ? hr.min.toFixed(0)+' / '+hr.max.toFixed(0) : '--', hr ? String(hr.count) : '0'],
-                        ['SpO2', spo2 ? spo2.avg.toFixed(1)+' %' : '--', spo2 ? spo2.min.toFixed(1)+' / '+spo2.max.toFixed(1) : '--', spo2 ? String(spo2.count) : '0'],
-                        ['HRV RMSSD', hrv ? hrv.avg.toFixed(1)+' ms' : '--', hrv ? hrv.min.toFixed(1)+' / '+hrv.max.toFixed(1) : '--', hrv ? String(hrv.count) : '0'],
-                        ['Sonno', sleep ? (sleep.avg/60).toFixed(1)+' h/sessione' : '--', sleep ? (sleep.min/60).toFixed(1)+' / '+(sleep.max/60).toFixed(1)+' h' : '--', sleep ? String(sleep.count) : '0'],
-                        ['Passi', avgSteps!=null ? avgSteps.toLocaleString('it-IT')+' media/giorno' : '--', totalSteps ? totalSteps.toLocaleString('it-IT')+' totali' : '--', uniqueStepDays ? String(uniqueStepDays)+' giorni' : '0']
-                    ];
+                    if(!summaryRows.length) summaryRows.push(['Dati','--','--','0']);
 
                     doc.autoTable({
-                        startY:75,
+                        startY:82,
                         head:[['Parametro','Media','Min / Max o Totale','N. dati']],
                         body:summaryRows,
                         theme:'grid',
-                        headStyles:{fillColor:[255,42,95],textColor:[255,255,255]},
-                        styles:{font:'helvetica',fontSize:8,halign:'center',cellPadding:2.2}
+                        headStyles:{fillColor:[255,42,95],textColor:[255,255,255],fontStyle:'bold'},
+                        alternateRowStyles:{fillColor:[248,249,252]},
+                        styles:{font:'helvetica',fontSize:8.2,halign:'center',cellPadding:2.4,textColor:[40,42,48]}
                     });
 
-                    let y = doc.lastAutoTable.finalY + 7;
-                    const canvases = [
-                        ['Andamento salute', document.getElementById('hcHealthChart')],
-                        ['Attivita - passi giornalieri', document.getElementById('hcStepsChart')],
-                        ['Sonno - durata sessioni', document.getElementById('hcSleepChart')]
-                    ];
+                    let y=doc.lastAutoTable.finalY+8;
 
-                    for (const [title, canvas] of canvases) {
-                        if (!canvas || !canvas.width || !canvas.height) continue;
-                        if (y > 180) { doc.addPage(); y = 18; }
-                        doc.setFontSize(12); doc.setTextColor(30,32,38); doc.text(title,14,y);
-                        const white = hcCanvasWithWhiteBackground(canvas);
-                        const ratio = white.width / white.height;
-                        const w = 182;
-                        const h = Math.min(70, w/ratio);
-                        doc.addImage(white.toDataURL('image/jpeg',0.92),'JPEG',14,y+4,w,h);
-                        y += h + 12;
+                    // Pressure chart from filtered OMRON data
+                    const bpRows=(d.bloodPressure||[]).filter(x=>x.time).sort((a,b)=>new Date(a.time)-new Date(b.time));
+                    if(bpRows.length){
+                        doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(30,32,38);
+                        doc.text('Pressione arteriosa - OMRON',14,y);
+                        const c=hcPdfCreateChart(1000,330);
+                        const chart=new Chart(c.getContext('2d'),{
+                            type:'line',
+                            data:{
+                                labels:bpRows.map(x=>new Date(x.time).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})),
+                                datasets:[
+                                    {label:'Sistolica',data:bpRows.map(x=>Number(x.systolic)),borderColor:'#FF2A5F',backgroundColor:'rgba(255,42,95,.08)',tension:.25,pointRadius:3},
+                                    {label:'Diastolica',data:bpRows.map(x=>Number(x.diastolic)),borderColor:'#007AFF',backgroundColor:'rgba(0,122,255,.06)',tension:.25,pointRadius:3}
+                                ]
+                            },
+                            options:{responsive:false,animation:false,plugins:{legend:{position:'bottom'},datalabels:{display:false}},
+                                scales:{x:{ticks:{maxRotation:35,minRotation:35,font:{size:9}},grid:{display:false}},y:{suggestedMin:50,suggestedMax:170,grid:{color:'rgba(0,0,0,.06)'}}}}
+                        });
+                        doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',14,y+4,182,60);
+                        chart.destroy();
+                        y+=69;
                     }
 
+                    // Wearable chart - only datasets that have data
+                    const hasHr=hr&&daily.some(r=>r.hr!=null), hasSpo2=spo2&&daily.some(r=>r.spo2!=null), hasHrv=hrv&&daily.some(r=>r.hrv!=null);
+                    if(hasHr||hasSpo2||hasHrv){
+                        if(y>205){doc.addPage();y=18;}
+                        doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Parametri da dispositivo indossabile',14,y);
+                        const c=hcPdfCreateChart(1000,320);
+                        const ds=[];
+                        if(hasHr) ds.push({label:'BPM',data:daily.map(r=>r.hr),borderColor:'#FF2A5F',tension:.3,spanGaps:true,pointRadius:2.5});
+                        if(hasSpo2) ds.push({label:'SpO2',data:daily.map(r=>r.spo2),borderColor:'#007AFF',tension:.3,spanGaps:true,pointRadius:2.5});
+                        if(hasHrv) ds.push({label:'HRV',data:daily.map(r=>r.hrv),borderColor:'#8E5CFF',tension:.3,spanGaps:true,pointRadius:2.5});
+                        const chart=new Chart(c.getContext('2d'),{
+                            type:'line',data:{labels:daily.map(r=>r.date.slice(0,5)),datasets:ds},
+                            options:{responsive:false,animation:false,plugins:{legend:{position:'bottom'},datalabels:{display:false}},
+                                scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(0,0,0,.06)'}}}}
+                        });
+                        doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',14,y+4,182,58);
+                        chart.destroy();y+=67;
+                    }
+
+                    // Activity and sleep on next page if present
+                    if(uniqueStepDays || sleep){
+                        doc.addPage();
+                        y=18;
+                        if(uniqueStepDays){
+                            doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(30,32,38);
+                            doc.text('Attivita - passi giornalieri',14,y);
+                            const stepRows=daily.filter(r=>r.steps!=null);
+                            const c=hcPdfCreateChart(1000,300);
+                            const chart=new Chart(c.getContext('2d'),{
+                                type:'bar',data:{labels:stepRows.map(r=>r.date.slice(0,5)),datasets:[{label:'Passi',data:stepRows.map(r=>r.steps),backgroundColor:'#0A84FF',borderRadius:7}]},
+                                options:{responsive:false,animation:false,plugins:{legend:{display:false},datalabels:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'rgba(0,0,0,.06)'}}}}
+                            });
+                            doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',14,y+4,182,55);chart.destroy();y+=67;
+                        }
+                        if(sleep){
+                            doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Sonno - durata sessioni',14,y);
+                            const sleepRows=daily.filter(r=>r.sleep!=null);
+                            const c=hcPdfCreateChart(1000,300);
+                            const chart=new Chart(c.getContext('2d'),{
+                                type:'bar',data:{labels:sleepRows.map(r=>r.date.slice(0,5)),datasets:[{label:'Ore',data:sleepRows.map(r=>r.sleep/60),backgroundColor:'#5856D6',borderRadius:7}]},
+                                options:{responsive:false,animation:false,plugins:{legend:{display:false},datalabels:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'rgba(0,0,0,.06)'}}}}
+                            });
+                            doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',14,y+4,182,55);chart.destroy();
+                        }
+                    }
+
+                    // Daily summary
                     doc.addPage();
-                    doc.setFontSize(13);
+                    doc.setFont('helvetica','bold');
+                    doc.setFontSize(12);
                     doc.setTextColor(30,32,38);
-                    doc.text('Riepilogo giornaliero',14,18);
+                    doc.text('Riepilogo giornaliero - periodo effettivo',14,18);
 
                     const tableBody = daily.map(r=>[
                         r.date,
+                        (r.sys!=null&&r.dia!=null) ? Math.round(r.sys)+'/'+Math.round(r.dia) : '--',
                         r.hr!=null ? r.hr.toFixed(0) : '--',
                         r.spo2!=null ? r.spo2.toFixed(1) : '--',
                         r.hrv!=null ? r.hrv.toFixed(0) : '--',
@@ -2065,22 +2200,32 @@
 
                     doc.autoTable({
                         startY:23,
-                        head:[['Data','BPM','SpO2 %','HRV ms','Passi','Sonno h']],
+                        head:[['Data','Pressione','BPM','SpO2 %','HRV ms','Passi','Sonno h']],
                         body:tableBody,
                         theme:'striped',
-                        headStyles:{fillColor:[88,86,214],textColor:[255,255,255]},
-                        styles:{font:'helvetica',fontSize:8,halign:'center',cellPadding:2}
+                        headStyles:{fillColor:[20,25,36],textColor:[255,255,255],fontStyle:'bold'},
+                        alternateRowStyles:{fillColor:[247,248,251]},
+                        styles:{font:'helvetica',fontSize:7.3,halign:'center',cellPadding:1.9}
                     });
 
-                    let noteY = doc.lastAutoTable.finalY + 8;
-                    if (noteY > 250) { doc.addPage(); noteY = 18; }
-                    doc.setFontSize(9);
+                    let noteY=doc.lastAutoTable.finalY+7;
+                    if(noteY>255){doc.addPage();noteY=18;}
+                    doc.setFont('helvetica','normal');
+                    doc.setFontSize(8.5);
                     doc.setTextColor(90,95,105);
-                    const note = 'Nota: i dati di questo report provengono da Health Connect e dalla sorgente indicata sopra (es. QRing / com.app.cq.ring). Sono dati raccolti da un dispositivo indossabile e non costituiscono misurazioni cliniche o una diagnosi. Il medico deve interpretarli nel contesto clinico complessivo.';
+                    const note='Nota: i dati provengono da Health Connect e dalle sorgenti indicate nel report. Le misurazioni OMRON sono riportate come dati pressori del dispositivo; i dati QRing e degli altri indossabili non costituiscono una diagnosi. Il medico deve interpretarli nel contesto clinico complessivo.';
                     doc.text(doc.splitTextToSize(note,182),14,noteY);
 
-                    const safeName = nomePaziente.replace(/[^a-zA-Z0-9_-]+/g,'_');
-                    const date = new Date().toLocaleDateString('it-IT').replace(/\//g,'-');
+                    // page numbers
+                    const pages=doc.getNumberOfPages();
+                    for(let i=1;i<=pages;i++){
+                        doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(145,150,160);
+                        doc.text('Heart Monitor',14,291);
+                        doc.text('Pagina '+i+' di '+pages,196,291,{align:'right'});
+                    }
+
+                    const safeName=nomePaziente.replace(/[^a-zA-Z0-9_-]+/g,'_');
+                    const date=new Date().toLocaleDateString('it-IT').replace(/\//g,'-');
                     doc.save('Report_HealthConnect_'+safeName+'_'+date+'.pdf');
                 } catch (error) {
                     alert('Errore nella generazione del PDF Health Connect: '+error.message);
