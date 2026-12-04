@@ -2049,18 +2049,21 @@
                         ? pStart.toLocaleDateString('it-IT')+' - '+generated.toLocaleDateString('it-IT')
                         : 'Periodo disponibile';
 
-                    // Header
-                    doc.setFillColor(20,25,36);
-                    doc.rect(0,0,210,25,'F');
+                    // Header chiaro
+                    doc.setFillColor(255,255,255);
+                    doc.rect(0,0,210,26,'F');
                     doc.setFillColor(255,42,95);
-                    doc.rect(0,24,210,2,'F');
-                    doc.setTextColor(255,255,255);
+                    doc.rect(0,0,210,3,'F');
+                    doc.setTextColor(22,25,34);
                     doc.setFont('helvetica','bold');
                     doc.setFontSize(18);
-                    doc.text('Heart Monitor - Report Salute',14,10);
+                    doc.text('Heart Monitor - Report Salute',14,11);
                     doc.setFont('helvetica','normal');
+                    doc.setTextColor(95,101,112);
                     doc.setFontSize(9);
-                    doc.text('Dati Health Connect - pressione OMRON e dati da dispositivo indossabile',14,17);
+                    doc.text('Health Connect · pressione OMRON · dati da dispositivo indossabile',14,18);
+                    doc.setDrawColor(230,233,238);
+                    doc.line(14,24,196,24);
 
                     // Patient/period
                     doc.setTextColor(30,32,38);
@@ -2130,9 +2133,10 @@
                                 ]
                             },
                             options:{responsive:false,animation:false,plugins:{legend:{position:'bottom'},datalabels:{display:false}},
-                                scales:{x:{ticks:{maxRotation:35,minRotation:35,font:{size:9}},grid:{display:false}},y:{suggestedMin:50,suggestedMax:170,grid:{color:'rgba(0,0,0,.06)'}}}}
+                                scales:{x:{ticks:{maxRotation:35,minRotation:35,font:{size:9},color:'#616775'},grid:{display:false}},y:{suggestedMin:50,suggestedMax:170,ticks:{color:'#616775'},grid:{color:'rgba(18,24,40,.06)'}}}}
                         });
-                        doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',14,y+4,182,60);
+                        const white=hcCanvasWithWhiteBackground(c);
+                        doc.addImage(white.toDataURL('image/jpeg',.94),'JPEG',14,y+4,182,60);
                         chart.destroy();
                         y+=69;
                     }
@@ -2150,45 +2154,79 @@
                         const chart=new Chart(c.getContext('2d'),{
                             type:'line',data:{labels:daily.map(r=>r.date.slice(0,5)),datasets:ds},
                             options:{responsive:false,animation:false,plugins:{legend:{position:'bottom'},datalabels:{display:false}},
-                                scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(0,0,0,.06)'}}}}
+                                scales:{x:{grid:{display:false},ticks:{color:'#616775'}},y:{ticks:{color:'#616775'},grid:{color:'rgba(18,24,40,.06)'}}}}
                         });
-                        doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',14,y+4,182,58);
+                        const white=hcCanvasWithWhiteBackground(c);
+                        doc.addImage(white.toDataURL('image/jpeg',.94),'JPEG',14,y+4,182,58);
                         chart.destroy();y+=67;
                     }
 
-                    // Activity and sleep on next page if present
-                    if(uniqueStepDays || sleep){
-                        doc.addPage();
-                        y=18;
-                        if(uniqueStepDays){
-                            doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(30,32,38);
-                            doc.text('Attivita - passi giornalieri',14,y);
-                            const stepRows=daily.filter(r=>r.steps!=null);
-                            const c=hcPdfCreateChart(1000,300);
-                            const chart=new Chart(c.getContext('2d'),{
-                                type:'bar',data:{labels:stepRows.map(r=>r.date.slice(0,5)),datasets:[{label:'Passi',data:stepRows.map(r=>r.steps),backgroundColor:'#0A84FF',borderRadius:7}]},
-                                options:{responsive:false,animation:false,plugins:{legend:{display:false},datalabels:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'rgba(0,0,0,.06)'}}}}
-                            });
-                            doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',14,y+4,182,55);chart.destroy();y+=67;
-                        }
-                        if(sleep){
-                            doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Sonno - durata sessioni',14,y);
-                            const sleepRows=daily.filter(r=>r.sleep!=null);
-                            const c=hcPdfCreateChart(1000,300);
-                            const chart=new Chart(c.getContext('2d'),{
-                                type:'bar',data:{labels:sleepRows.map(r=>r.date.slice(0,5)),datasets:[{label:'Ore',data:sleepRows.map(r=>r.sleep/60),backgroundColor:'#5856D6',borderRadius:7}]},
-                                options:{responsive:false,animation:false,plugins:{legend:{display:false},datalabels:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'rgba(0,0,0,.06)'}}}}
-                            });
-                            doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',14,y+4,182,55);chart.destroy();
-                        }
+                    // Pagina 2: attività, sonno e riepilogo giornaliero
+                    doc.addPage();
+                    y=18;
+
+                    if(uniqueStepDays){
+                        doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(30,32,38);
+                        doc.text('Attivita - passi giornalieri',14,y);
+                        const stepRows=daily.filter(r=>r.steps!=null);
+                        const c=hcPdfCreateChart(1000,280);
+                        const chart=new Chart(c.getContext('2d'),{
+                            type:'bar',
+                            data:{labels:stepRows.map(r=>r.date.slice(0,5)),datasets:[{
+                                label:'Passi',
+                                data:stepRows.map(r=>r.steps),
+                                backgroundColor:'#0A84FF',
+                                borderRadius:7,
+                                borderSkipped:false
+                            }]},
+                            options:{
+                                responsive:false,animation:false,
+                                plugins:{legend:{display:false},datalabels:{display:false}},
+                                scales:{
+                                    x:{grid:{display:false},ticks:{color:'#616775',font:{size:10}}},
+                                    y:{beginAtZero:true,grid:{color:'rgba(18,24,40,.06)'},ticks:{color:'#616775',font:{size:10}}}
+                                }
+                            }
+                        });
+                        const white=hcCanvasWithWhiteBackground(c);
+                        doc.addImage(white.toDataURL('image/jpeg',.94),'JPEG',14,y+4,182,45);
+                        chart.destroy();
+                        y+=56;
                     }
 
-                    // Daily summary
-                    doc.addPage();
+                    if(sleep){
+                        doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(30,32,38);
+                        doc.text('Sonno - durata giornaliera',14,y);
+                        const sleepRows=daily.filter(r=>r.sleep!=null);
+                        const c=hcPdfCreateChart(1000,280);
+                        const chart=new Chart(c.getContext('2d'),{
+                            type:'bar',
+                            data:{labels:sleepRows.map(r=>r.date.slice(0,5)),datasets:[{
+                                label:'Ore',
+                                data:sleepRows.map(r=>r.sleep/60),
+                                backgroundColor:'#6C63D9',
+                                borderRadius:7,
+                                borderSkipped:false
+                            }]},
+                            options:{
+                                responsive:false,animation:false,
+                                plugins:{legend:{display:false},datalabels:{display:false}},
+                                scales:{
+                                    x:{grid:{display:false},ticks:{color:'#616775',font:{size:10}}},
+                                    y:{beginAtZero:true,grid:{color:'rgba(18,24,40,.06)'},ticks:{color:'#616775',font:{size:10}}}
+                                }
+                            }
+                        });
+                        const white=hcCanvasWithWhiteBackground(c);
+                        doc.addImage(white.toDataURL('image/jpeg',.94),'JPEG',14,y+4,182,45);
+                        chart.destroy();
+                        y+=56;
+                    }
+
                     doc.setFont('helvetica','bold');
-                    doc.setFontSize(12);
+                    doc.setFontSize(11);
                     doc.setTextColor(30,32,38);
-                    doc.text('Riepilogo giornaliero - periodo effettivo',14,18);
+                    doc.text('Riepilogo giornaliero',14,y);
 
                     const tableBody = daily.map(r=>[
                         r.date,
@@ -2201,19 +2239,20 @@
                     ]);
 
                     doc.autoTable({
-                        startY:23,
+                        startY:y+4,
                         head:[['Data','Pressione','BPM','SpO2 %','HRV ms','Passi','Sonno h']],
                         body:tableBody,
                         theme:'striped',
-                        headStyles:{fillColor:[20,25,36],textColor:[255,255,255],fontStyle:'bold'},
-                        alternateRowStyles:{fillColor:[247,248,251]},
-                        styles:{font:'helvetica',fontSize:7.3,halign:'center',cellPadding:1.9}
+                        headStyles:{fillColor:[255,42,95],textColor:[255,255,255],fontStyle:'bold'},
+                        alternateRowStyles:{fillColor:[248,249,252]},
+                        styles:{font:'helvetica',fontSize:7.1,halign:'center',cellPadding:1.75,textColor:[40,42,48]},
+                        margin:{left:14,right:14}
                     });
 
-                    let noteY=doc.lastAutoTable.finalY+7;
-                    if(noteY>255){doc.addPage();noteY=18;}
+                    let noteY=doc.lastAutoTable.finalY+6;
+                    if(noteY>272){doc.addPage();noteY=18;}
                     doc.setFont('helvetica','normal');
-                    doc.setFontSize(8.5);
+                    doc.setFontSize(8);
                     doc.setTextColor(90,95,105);
                     const note='Nota: i dati provengono da Health Connect e dalle sorgenti indicate nel report. Le misurazioni OMRON sono riportate come dati pressori del dispositivo; i dati QRing e degli altri indossabili non costituiscono una diagnosi. Il medico deve interpretarli nel contesto clinico complessivo.';
                     doc.text(doc.splitTextToSize(note,182),14,noteY);
