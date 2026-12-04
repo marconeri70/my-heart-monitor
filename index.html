@@ -612,6 +612,7 @@
         <div class="input-group"><input type="password" id="token" placeholder="Token GitHub"></div>
         <p style="font-size:13px;color:var(--text-light);font-weight:700;margin-top:-4px;">Il token resta salvato solo su questo dispositivo e serve esclusivamente per sincronizzare l'archivio con GitHub.</p>
         <button class="btn-secondary" onclick="salvaImpostazioni()">Salva Impostazioni</button>
+        <button style="background:#11131a;box-shadow:none;" onclick="copiaTokenPerBridge()">Copia token per Bridge</button>
     </div>
 
     <div class="card hc-card" id="health-connect-card">
@@ -620,13 +621,13 @@
             <h2>Dati da Health Connect</h2>
             <span id="hcBadge" class="hc-badge">Nessun import</span>
         </div>
-        <p style="font-size:12px;color:var(--text-light);font-weight:700;line-height:1.45;margin:8px 0 0;">Heart Monitor Bridge può inviare direttamente qui le misurazioni della pressione. Il file JSON resta disponibile per importare anche gli altri dati di Health Connect.</p>
+        <p style="font-size:12px;color:var(--text-light);font-weight:700;line-height:1.45;margin:8px 0 0;">Heart Monitor Bridge sincronizza automaticamente QRing e OMRON tramite Health Connect. Il file JSON resta disponibile come backup manuale.</p>
 
         <div class="hc-import-box">
             <label class="hc-import-btn">⬆️ Importa file Health Connect
                 <input id="hcFileInput" type="file" accept=".json,application/json" onchange="importHealthConnectFile(event)">
             </label>
-            <div id="hcImportStatus" class="hc-status">In attesa di un file esportato dal Bridge.</div>
+            <div id="hcImportStatus" class="hc-status">Auto Sync pronto. La PWA controlla i nuovi dati all’apertura e quando torna online.</div>
         </div>
 
         <div id="hcContent" style="display:none;">
@@ -860,6 +861,96 @@
                 return raw ? JSON.parse(raw) : null;
             } catch (_) { return null; }
         }
+
+        function autoSyncKey(type, x) {
+            const src=String(x?.source||'');
+            if(type==='bloodPressure') return src+'|'+String(x.time||'')+'|'+Math.round(Number(x.systolic))+'|'+Math.round(Number(x.diastolic));
+            if(type==='heartRate') return src+'|'+String(x.time||'')+'|'+String(x.bpm||'');
+            if(type==='oxygenSaturation') return src+'|'+String(x.time||'')+'|'+String(x.percentage||'');
+            if(type==='hrv') return src+'|'+String(x.time||'')+'|'+String(x.millis||'');
+            if(type==='steps') return src+'|'+String(x.startTime||'')+'|'+String(x.endTime||'')+'|'+String(x.count||'');
+            if(type==='distance') return src+'|'+String(x.startTime||'')+'|'+String(x.endTime||'')+'|'+String(x.meters||'');
+            if(type==='calories') return src+'|'+String(x.startTime||'')+'|'+String(x.endTime||'')+'|'+String(x.kcal||'');
+            if(type==='sleep') return src+'|'+String(x.startTime||'')+'|'+String(x.endTime||'')+'|'+String(x.minutes||'');
+            return JSON.stringify(x);
+        }
+
+        function mergeHealthAutoSync(incoming) {
+            const current=readHealthConnectImport() || {
+                schema:'heart-monitor-health-connect-v1',
+                generatedAt:null,
+                sources:[],
+                data:{}
+            };
+            current.data=current.data||{};
+            const types=['bloodPressure','heartRate','oxygenSaturation','hrv','steps','distance','calories','sleep'];
+            let added=0;
+
+            types.forEach(type=>{
+                const oldRows=Array.isArray(current.data[type])?current.data[type]:[];
+                const newRows=Array.isArray(incoming?.data?.[type])?incoming.data[type]:[];
+                const known=new Set(oldRows.map(x=>autoSyncKey(type,x)));
+                newRows.forEach(x=>{
+                    const k=autoSyncKey(type,x);
+                    if(!known.has(k)){oldRows.push(x);known.add(k);added++;}
+                });
+                current.data[type]=oldRows;
+            });
+
+            current.sources=[...new Set([
+                ...(Array.isArray(current.sources)?current.sources:[]),
+                ...(Array.isArray(incoming?.sources)?incoming.sources:[])
+            ])];
+            current.generatedAt=incoming?.generatedAt || current.generatedAt || new Date().toISOString();
+            current.days=7;
+            localStorage.setItem(HEALTH_CONNECT_IMPORT_KEY,JSON.stringify(current));
+
+            const bpAdded=importBloodPressureFromHealthConnect({
+                data:{bloodPressure:Array.isArray(incoming?.data?.bloodPressure)?incoming.data.bloodPressure:[]}
+            });
+            return {added,bpAdded};
+        }
+
+        async function fetchHealthAutoSync(showStatus=false) {
+            if(!navigator.onLine) return {ok:false,offline:true};
+            const status=document.getElementById('hcImportStatus');
+            try{
+                if(showStatus&&status) status.innerText='⏳ Controllo Auto Sync QRing + OMRON…';
+                const url='https://raw.githubusercontent.com/marconeri70/my-heart-monitor/main/health-sync/latest.json?t='+Date.now();
+                const response=await fetch(url,{cache:'no-store'});
+                if(!response.ok) throw new Error('HTTP '+response.status);
+                const incoming=await response.json();
+                if(incoming.schema!=='heart-monitor-auto-sync-v1'||!incoming.data) throw new Error('Formato Auto Sync non valido');
+                if(!incoming.generatedAt){
+                    if(showStatus&&status) status.innerText='Auto Sync configurato ma non ha ancora ricevuto dati dal Bridge.';
+                    return {ok:true,empty:true};
+                }
+                const result=mergeHealthAutoSync(incoming);
+                renderHealthConnectImport();
+                await caricaStorico(false);
+                if(status){
+                    const when=new Date(incoming.generatedAt).toLocaleString('it-IT');
+                    status.innerText='✅ Auto Sync aggiornato · '+when+(result.added?' · '+result.added+' nuovi dati':' · nessun nuovo dato');
+                }
+                return {ok:true,...result};
+            }catch(e){
+                if(showStatus&&status) status.innerText='⚠️ Auto Sync non disponibile: '+(e.message||e);
+                return {ok:false,error:e};
+            }
+        }
+
+        async function copiaTokenPerBridge() {
+            const token=(localStorage.getItem('gh_token')||document.getElementById('token')?.value||'').trim();
+            if(!token){alert('Nessun token GitHub configurato in Heart Monitor.');return;}
+            try{
+                await navigator.clipboard.writeText(token);
+                alert('Token copiato. Apri Heart Monitor Bridge 1.3 e incollalo nel campo Token GitHub.');
+            }catch(_){
+                document.getElementById('token').type='text';
+                alert('Copia il token visibile nel campo configurazione e incollalo nel Bridge.');
+            }
+        }
+        window.copiaTokenPerBridge=copiaTokenPerBridge;
 
         function hcLast(arr, timeKey='time') {
             if (!Array.isArray(arr) || !arr.length) return null;
@@ -1335,12 +1426,22 @@
             const directImported = importDirectBloodPressureFromUrl();
             caricaStorico(false);
             renderHealthConnectImport();
+            fetchHealthAutoSync(true);
             if (navigator.onLine && token) sincronizzaMisurazioniInSospeso().then(() => caricaStorico(false));
         };
 
         window.addEventListener('online', () => {
+            fetchHealthAutoSync(true);
             sincronizzaMisurazioniInSospeso().then(() => caricaStorico(false));
         });
+
+        window.addEventListener('focus', () => {
+            fetchHealthAutoSync(false);
+        });
+
+        setInterval(() => {
+            if (document.visibilityState === 'visible') fetchHealthAutoSync(false);
+        }, 5 * 60 * 1000);
 
         async function salvaImpostazioni() {
             localStorage.setItem('gh_user', document.getElementById('username').value.trim());
