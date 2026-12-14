@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Heart Monitor Ultra</title>
     
     <link rel="manifest" href="manifest.json">
@@ -561,32 +561,93 @@
         @media(max-width:370px){.analysis-filter{padding:8px 10px!important}.hm-stat strong{font-size:29px!important}.analysis-tab{font-size:8px!important}}
 
     </style>
+<style>
+body{background:#f0f5f8;color:#142e44;--hm-ink:#142e44;--hm-muted:#486176;--text-light:#486176;font-variant-numeric:tabular-nums;line-height:1.45}
+.header{margin:6px 3px 14px;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:25px;letter-spacing:-.9px;gap:8px}
+.header h1:after,.hm-hero:before,.hm-hero:after{display:none}
+.header svg{width:34px;height:34px}
+#readMode{background:white;color:#095e64;width:auto;border:1px solid #bdd4dc;border-radius:14px;padding:8px 14px;font-size:17px;margin:0;box-shadow:none;text-transform:none;min-height:44px}
+#readMode[aria-pressed=true]{background:#086a73;color:white}
+#jump{display:flex;position:sticky;top:0;background:#f0f5f8;z-index:12;padding:6px 0 10px;gap:3px}
+#jump a{flex:1;display:grid;place-items:center;min-height:44px;border-radius:12px;background:white;color:#27485e;text-decoration:none;font-size:14px;font-weight:700}
+#jump a.active{background:#086a73;color:white}
+html{scroll-padding-top:66px}
+.modal-overlay.active{z-index:1000}
+#hmDashboard,.card,.hm-insight{background:white!important;border:1px solid #dae6ed!important;box-shadow:0 5px 16px #16344808!important;border-radius:22px!important;padding:17px!important;color:#142e44}
+.hm-eyebrow{display:none}
+.hm-hero-title,.hm-hero-footer,.hc-head,.chart-headline,.card-header-flex{flex-wrap:wrap;align-items:center;gap:6px}
+.hm-hero-title{margin:0}
+.hm-hero-title h2,.card h2{color:#142e44;font-size:21px;line-height:1.3;letter-spacing:-.5px}
+#hmSyncBadge{color:#285571;background:#eaf3fa;text-transform:none;font-size:13px;letter-spacing:0;padding:6px 9px}
+#hmSyncBadge.ok,.hm-status-badge.normal{background:#def6eb;color:#126447}
+.hm-hero-values{gap:6px;margin:16px 0 12px}
+.hm-value{background:#ebf6f5;padding:14px 0;border-radius:15px;text-align:center;border:none}
+.hm-value:nth-child(2){background:#ebf3ff}
+.hm-value:last-child{background:#fff0f2}
+.hm-value span,.hm-value small{color:#384f63;letter-spacing:0;text-transform:none;font-size:14px;font-weight:600}
+.hm-value strong{color:#046561;font-size:clamp(32px,10vw,44px);margin:5px 0}
+.hm-value:nth-child(2) strong{color:#215794}
+.hm-value:last-child strong{color:#ab304e}
+.hm-last-date{color:#3f586c;font-size:15px}
+.hm-status-badge{font-size:14px}
+.hm-status-badge.high{background:#ffe5ec;color:#932345}
+.hm-status-badge.low{background:#fff1ce;color:#76420c}
+.hm-quick-actions{grid-template-columns:repeat(2,1fr);margin-top:14px}
+.hm-quick,.hm-quick:hover,.hm-quick:active{background:#e8f3f4;color:#085b60;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;padding:10px 3px;border-radius:13px;min-height:48px}
+.hm-quick b{margin:0;line-height:1}
+.hm-quick:first-child,.hm-save-btn{background:#086a73!important;color:white!important}
+.hm-insight-row{grid-template-columns:1fr;gap:8px;margin:12px 0}
+.hm-insight{padding:13px 17px!important}
+.hm-insight strong{margin-top:3px;font-weight:600;line-height:1.4}
+.hm-insight span,.hm-section-kicker,.hc-kpi span,.hm-stat span,.compare-card span,.hm-stat small,.hc-kpi small,.compare-card small,.chart-headline span,.input-label,#holter small,.analysis-insight p,.hc-badge{font-size:14px!important;color:#415c70!important;letter-spacing:0!important;text-transform:none!important;line-height:1.45}
+.hm-section-kicker,.hm-insight span{color:#086a73!important}
+#holter,#holter summary,#holter pre,.card input:not([type=checkbox]),.card select{font-size:16px!important}
+#holter summary{padding:13px 2px!important}
+#holter td,#holter th{font-size:14px!important;padding:10px 6px!important}
+#holter .scroll{max-height:55vh!important}
+#holter pre{font-variant-numeric:tabular-nums;line-height:1.75}
+#holter button,.card button:not(.gesture-mini-btn){min-height:44px;text-transform:none;letter-spacing:0}
+#holter button{font-size:16px!important}
+.card .analysis-tab{font-size:14px;padding-inline:4px}
+.card .input-group input[type=number]{font-size:24px!important}
+.card .input-group,.hc-kpi,.hm-stat,.compare-card{min-width:0}
+body.large .card :is(p,small,span,label,button,summary,pre,td,th,em),body.large #holter :is(small,summary,button,td,th,pre),body.large .hm-insight :is(span,strong),body.large .hm-value :is(span,small),body.large .hm-quick,body.large .hm-last-date{font-size:18px!important;line-height:1.45!important;overflow-wrap:anywhere}
+body.large :is(.hm-measure-grid,.analysis-compare,.hc-kpis,.hm-stats-grid){grid-template-columns:1fr!important}
+body.large .hm-quick-actions{grid-template-columns:1fr}
+body.large .hm-value :is(span,small){font-size:16px!important}
+@media(max-width:365px){body{padding:8px}.card,#hmDashboard{padding:12px!important}.hm-quick{font-size:14px}.hm-measure-grid,.analysis-compare{grid-template-columns:1fr}.hm-value span,.hm-value small{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
 
-    <div class="header">
-        <h1>
-            <div class="heart-container"><div class="heart-pulse"></div><div class="heart-icon">❤️</div></div>
-            Heart Monitor
-        </h1>
-        <div class="ekg-monitor">
-            <div class="ekg-line"></div>
-            <div class="ekg-line-glow"></div>
-        </div>
-    </div>
-
+    <header class="header" id="inizio"><h1><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#086a73"/><path d="M5 21h8l4-10 6 18 4-8h8" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>Heart Monitor</h1>
+<button id="readMode" aria-label="Testo grande" aria-pressed="false">A+</button></header>
+<nav id="jump" aria-label="Sezioni"><a href="#inizio" class="active">Home</a><a href="#holter">Holter</a><a href="#health-connect-card">Salute</a><a href="#grafici">Grafici</a></nav>
+<script>
+(()=>{
+const b=document.getElementById('readMode');
+function set(v){document.body.classList.toggle('large',v);b.setAttribute('aria-pressed',String(v));b.textContent=v?'A−':'A+'}
+b.onclick=()=>{set(!document.body.classList.contains('large'));localStorage.setItem('hmLarge',b.ariaPressed)};
+set(localStorage.getItem('hmLarge')==='true');
+const links=[...document.querySelectorAll('#jump a')];
+function position(){let active=links[0];for(let a of links)if(document.querySelector(a.hash)?.getBoundingClientRect().top<=80)active=a;for(let a of links)a.classList.toggle('active',a===active)}
+addEventListener('scroll',position,{passive:true});addEventListener('load',position)
+})();
+</script>
     <section class="hm-hero" id="hmDashboard">
         <div class="hm-hero-top">
             <div class="hm-eyebrow">Riepilogo personale</div>
             <div class="hm-hero-title">
-                <h2>La tua pressione</h2>
+                <h2>Ultima misura</h2>
                 <span id="hmSyncBadge" class="hm-sync-pill wait">Solo telefono</span>
             </div>
         </div>
         <div class="hm-hero-values">
-            <div class="hm-value"><span>MAX</span><strong id="hmLastMax">--</strong><small>mmHg</small></div>
-            <div class="hm-value"><span>MIN</span><strong id="hmLastMin">--</strong><small>mmHg</small></div>
-            <div class="hm-value"><span>BPM</span><strong id="hmLastBpm">--</strong><small>battiti/min</small></div>
+            <div class="hm-value"><span>Massima</span><strong id="hmLastMax">--</strong><small>mmHg</small></div>
+            <div class="hm-value"><span>Minima</span><strong id="hmLastMin">--</strong><small>mmHg</small></div>
+            <div class="hm-value"><span>Battiti</span><strong id="hmLastBpm">--</strong><small>bpm</small></div>
         </div>
         <div class="hm-hero-footer">
             <span id="hmLastDate" class="hm-last-date">Nessuna misurazione</span>
@@ -595,13 +656,13 @@
         <div class="hm-quick-actions">
             <button class="hm-quick" onclick="document.getElementById('sis').scrollIntoView({behavior:'smooth',block:'center'})"><b>＋</b>Misura</button>
             <button class="hm-quick" onclick="apriModal('storicoModal')"><b>▤</b>Archivio</button>
-            <button class="hm-quick" onclick="sincronizzaConFeedback()"><b>↻</b>Sync</button>
+            <button class="hm-quick" onclick="sincronizzaConFeedback()"><b>↻</b>Sincronizza</button>
             <button class="hm-quick" onclick="apriModalPDF()"><b>⇩</b>PDF</button>
         </div>
     </section>
 
     <div class="hm-insight-row">
-        <div class="hm-insight accent"><span>Insight</span><strong id="hmInsightMain">Registra una misura per iniziare.</strong></div>
+        <div class="hm-insight accent"><span>Riepilogo</span><strong id="hmInsightMain">Registra una misura per iniziare.</strong></div>
         <div class="hm-insight"><span>Ultimi 7 giorni</span><strong id="hmInsightWeek">Nessun dato recente.</strong></div>
     </div>
 
@@ -681,7 +742,7 @@
         <p style="font-size: 14px; color: var(--text-light); margin-top: 0; font-weight: 600;">Programma la sveglia del telefono per ricordarti di effettuare le misurazioni.</p>
     </div>
 
-    <div class="card hm-analysis-card">
+    <div class="card hm-analysis-card" id="grafici">
         <div class="hm-section-kicker">Trend e statistiche</div>
         <div class="analysis-head">
             <h2>Rilievi pressori</h2>
@@ -704,7 +765,7 @@
         <div class="hm-stats-grid">
             <div class="hm-stat"><span>Media MAX</span><strong id="avg-max">-</strong><small>mmHg</small><em id="delta-max" class="metric-delta flat">--</em></div>
             <div class="hm-stat"><span>Media MIN</span><strong id="avg-min">-</strong><small>mmHg</small><em id="delta-min" class="metric-delta flat">--</em></div>
-            <div class="hm-stat"><span>Media BPM</span><strong id="avg-bpm">-</strong><small>battiti/min</small><em id="delta-bpm" class="metric-delta flat">--</em></div>
+            <div class="hm-stat"><span>Media BPM</span><strong id="avg-bpm">-</strong><small>bpm</small><em id="delta-bpm" class="metric-delta flat">--</em></div>
             <div class="hm-stat"><span>Misurazioni</span><strong id="measure-count">0</strong><small>nel periodo</small><em id="delta-count" class="metric-delta flat">--</em></div>
         </div>
 
@@ -1344,7 +1405,7 @@
 
             if (syncBadge) {
                 syncBadge.className = 'hm-sync-pill ' + (pending ? 'wait' : 'ok');
-                syncBadge.innerText = pending ? (pending + ' in attesa') : 'Sincronizzato';
+                syncBadge.innerText = !last ? 'Nessun dato' : pending ? (pending + ' in attesa') : 'Sincronizzato';
             }
             if (archiveState) {
                 const synced = Math.max(0, valid.length - pending);
@@ -1835,11 +1896,11 @@
 
             chartInstance=new Chart(ctx,{type:'line',data:{labels,datasets},options:{
                 responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
-                plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,padding:12,font:{size:9},filter:item=>!item.text.startsWith('Soglia')}},
+                plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,padding:12,font:{size:12},filter:item=>!item.text.startsWith('Soglia')}},
                     datalabels:{display:false},
                     tooltip:{backgroundColor:'rgba(17,19,26,.96)',padding:12,cornerRadius:13,callbacks:{afterTitle:(items)=>{const r=rows[items[0].dataIndex];return r?new Date(r.rawDate).toLocaleString('it-IT'):'';}}}},
-                scales:{y:{suggestedMin:analysisSeries==='bpm'?45:50,suggestedMax:analysisSeries==='bpm'?110:165,ticks:{maxTicksLimit:6,color:'#7E8492',font:{size:9}},grid:{color:'rgba(18,24,40,.05)',drawBorder:false}},
-                    x:{grid:{display:false},ticks:{autoSkip:true,maxTicksLimit:6,maxRotation:0,minRotation:0,color:'#7E8492',font:{size:9}}}}
+                scales:{y:{suggestedMin:analysisSeries==='bpm'?45:50,suggestedMax:analysisSeries==='bpm'?110:165,ticks:{maxTicksLimit:6,color:'#415c70',font:{size:12}},grid:{color:'rgba(18,24,40,.05)',drawBorder:false}},
+                    x:{grid:{display:false},ticks:{autoSkip:true,maxTicksLimit:4,maxRotation:0,minRotation:0,color:'#415c70',font:{size:12}}}}
             }});
 
             let countAlta=0,countNormale=0,countBassa=0;
@@ -2141,7 +2202,7 @@
                                 ]
                             },
                             options:{responsive:false,animation:false,plugins:{legend:{position:'bottom'},datalabels:{display:false}},
-                                scales:{x:{ticks:{maxRotation:35,minRotation:35,font:{size:9},color:'#616775'},grid:{display:false}},y:{suggestedMin:50,suggestedMax:170,ticks:{color:'#616775'},grid:{color:'rgba(18,24,40,.06)'}}}}
+                                scales:{x:{ticks:{maxRotation:35,minRotation:35,font:{size:12},color:'#616775'},grid:{display:false}},y:{suggestedMin:50,suggestedMax:170,ticks:{color:'#616775'},grid:{color:'rgba(18,24,40,.06)'}}}}
                         });
                         const white=hcCanvasWithWhiteBackground(c);
                         doc.addImage(white.toDataURL('image/jpeg',.94),'JPEG',14,y+7,182,60);
