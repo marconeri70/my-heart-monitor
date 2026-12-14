@@ -59,8 +59,47 @@ const summary=r=>'Fine '+fmt(r.end)+'\n'+Object.entries(r.info).map(([k,v])=>k+'
 function table(p,headers,rows){const wrap=el(p,'div');wrap.className='scroll';let t=el(wrap,'table'),h=el(el(t,'thead'),'tr');headers.forEach(k=>el(h,'th',k));let body=el(t,'tbody');for(let row of rows){let tr=el(body,'tr');row.forEach(v=>el(tr,'td',v))}}
 const heads=r=>r.ecg?['Data e ora','Classe','bpm','Pag.']:['Data e ora','SYS','DIA','bpm','MAP','PP'];
 const display=rows=>rows.map(([t,...v])=>[fmt(t),...v]);
+function ecgCharts(p,r){
+ const panel=el(p,'div');panel.className='ecgPanel';
+ const info=r.info;
+ function bars(title,rows,color){
+ el(panel,'h4',title);
+ const max=Math.max(1,...rows.map(v=>Number(v[1])));
+ for(const [name,value] of rows){
+ const line=el(panel,'div');line.style='display:flex;justify-content:space-between;gap:6px;margin-top:8px;font-size:15px';
+ el(line,'div',name);el(line,'b',Number(value).toLocaleString('it-IT'));
+ const rail=el(panel,'div');rail.style='height:10px;border-radius:6px;background:#e6eef4;overflow:hidden';
+ el(rail,'div').style='height:100%;border-radius:6px;background:'+color+';width:'+100*Number(value)/max+'%';
+ }
+ }
+ bars('Frequenza cardiaca · bpm',['minima','media','massima'].map(v=>[v[0].toUpperCase()+v.slice(1),info['FC '+v+' (bpm)']]),'#08757c');
+ bars('Extrasistoli · conteggio',[['Ventricolari',info['Extrasistoli ventricolari']],['Sopraventricolari',info['Extrasistoli sopraventricolari']]],'#5650b5');
+ if(!r.rows.length)return;
+ el(panel,'h4','Frequenza nei frammenti · bpm');
+ el(panel,'small','Ogni barra corrisponde a una pagina. Gli intervalli tra gli orari sono variabili. Tocca una barra per i dettagli.');
+ const out=el(panel,'div');out.setAttribute('aria-live','polite');out.style='font-size:15px;background:#eef6fa;border-radius:12px;padding:10px;margin:10px 0';
+ const max=Math.max(1,...r.rows.map(x=>+x[2]));
+ const items=[];
+ function show(i){
+ const [t,c,v,page]=r.rows[i];
+ out.textContent=fmt(t)+' · '+v+' bpm · '+c+' · pag. '+page;
+ items.forEach((b,j)=>{b.setAttribute('aria-pressed',String(i===j));b.style.background=i===j?'#d8efed':'white'});
+ }
+ let day='';
+ r.rows.forEach(([t,c,v,page],i)=>{
+ if(day!==t.slice(0,10)){day=t.slice(0,10);el(panel,'strong',fmt(t).split(' ')[0])}
+ const b=el(panel,'button');items.push(b);b.type='button';b.onclick=()=>show(i);
+ b.setAttribute('aria-label',fmt(t)+' '+v+' bpm, '+c+', pagina '+page);
+ b.style='display:grid;grid-template-columns:78px 1fr 38px;align-items:center;gap:5px;color:#17364b;margin:0;padding:5px 6px;border-radius:9px;min-height:44px;font-variant-numeric:tabular-nums';
+ el(b,'div',t.slice(11));const track=el(b,'div');track.style='background:#e8eff4;border-radius:8px';
+ el(track,'div').style='height:13px;border-radius:8px;background:#1776ac;width:'+100*v/max+'%';
+ el(b,'b',v);
+ });
+ show(0)
+}
 function details(p,r){
- el(p,'pre',summary(r));
+ if(r.ecg)ecgCharts(p,r);
+ el(r.ecg?box(p,'Riepilogo completo e HRV'):p,'pre',summary(r));
  if(r.ecg)el(p,'small','I frammenti ECG sono estratti del PDF. Le frequenze indicate sulle singole pagine possono differire dal riepilogo. Non rappresentano una serie continua.');
  else if(window.Chart){
  let c=el(p,'canvas'),out=el(p,'small','Tocca un punto per leggere la misura. Pressione in mmHg, frequenza in bpm.');
