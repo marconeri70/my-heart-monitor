@@ -682,7 +682,7 @@ addEventListener('scroll',position,{passive:true});addEventListener('load',posit
             <h2>Dati da Health Connect</h2>
             <span id="hcBadge" class="hc-badge">Nessun import</span>
         </div>
-        <p style="font-size:12px;color:var(--text-light);font-weight:700;line-height:1.45;margin:8px 0 0;">Heart Monitor Bridge sincronizza automaticamente QRing e OMRON tramite Health Connect. Il file JSON resta disponibile come backup manuale.</p>
+        <p style="font-size:12px;color:var(--text-light);font-weight:700;line-height:1.45;margin:8px 0 0;">Il Bridge riceve tramite Health Connect i dati condivisi da Mi Fitness, QRing e OMRON.</p>
         <button class="btn-secondary" style="margin-top:12px;background:#11131a;box-shadow:none;" onclick="copiaTokenPerBridge()">🔐 Copia token per Bridge Auto Sync</button>
 
         <div class="hc-import-box">
@@ -692,7 +692,18 @@ addEventListener('scroll',position,{passive:true});addEventListener('load',posit
             <div id="hcImportStatus" class="hc-status">Auto Sync pronto. La PWA controlla i nuovi dati all’apertura e quando torna online.</div>
         </div>
 
-        <div id="hcContent" style="display:none;">
+        <div style="background:#edf6f7;padding:15px;border-radius:16px;margin:12px 0">
+<label for="wearSource" style="color:#134957;font-weight:750">Sorgente dei grafici e dei valori</label>
+<select id="wearSource" style="width:100%;margin:8px 0;padding:12px 6px;background:white;color:#163748;border:1px solid #aacad1;border-radius:10px" onchange="localStorage.setItem('hmWearSource',this.value);renderHealthConnectImport()">
+<option value="all">Tutte le sorgenti</option>
+<option value="watch">Orologio · Mi Fitness</option>
+<option value="ring">Anello · QRing</option>
+<option value="omron">Misuratore · OMRON</option>
+</select>
+<div id="wearDates" role="status" style="font-size:15px;line-height:1.6;color:#21495a;white-space:pre-line"></div>
+<button style="background:#086a73;margin:10px 0 0;text-transform:none" onclick="this.disabled=true;fetchHealthAutoSync(true).finally(()=>this.disabled=false)">Aggiorna dal Bridge</button>
+</div>
+<div id="hcContent" style="display:none;">
             <div class="hc-kpis">
                 <div class="hc-kpi"><span>Ultima pressione</span><strong id="hcBp">--</strong><small>mmHg</small></div>
                 <div class="hc-kpi"><span>Ultimo battito</span><strong id="hcHr">--</strong><small>bpm</small></div>
@@ -701,7 +712,7 @@ addEventListener('scroll',position,{passive:true});addEventListener('load',posit
                 <div class="hc-kpi"><span>Ultimo sonno</span><strong id="hcSleep">--</strong><small>ore</small></div>
             </div>
             <div id="hcSources" class="hc-sources"></div>
-            <button class="btn-secondary" style="margin-top:12px;" onclick="apriHcPdfModal()">📄 PDF medico Health Connect</button>
+            <button class="btn-secondary" style="margin-top:12px;" onclick="apriHcPdfModal()">📄 PDF medico · tutte le sorgenti</button>
             <div class="hc-chart">
                 <div class="hc-chart-title">Parametri da dispositivo indossabile</div>
                 <canvas id="hcHealthChart"></canvas>
@@ -994,10 +1005,10 @@ addEventListener('scroll',position,{passive:true});addEventListener('load',posit
         }
 
         async function fetchHealthAutoSync(showStatus=false) {
-            if(!navigator.onLine) return {ok:false,offline:true};
+            if(!navigator.onLine){if(showStatus)document.getElementById('hcImportStatus').innerText='Connessione assente';return {ok:false,offline:true};}
             const status=document.getElementById('hcImportStatus');
             try{
-                if(showStatus&&status) status.innerText='⏳ Controllo Auto Sync QRing + OMRON…';
+                if(showStatus&&status) status.innerText='⏳ Controllo dati del Bridge…';
                 const token=(localStorage.getItem('gh_token')||'').trim();
                 if(!token){
                     if(showStatus&&status) status.innerText='🔐 Configura prima il token GitHub per decifrare Auto Sync.';
@@ -1191,16 +1202,31 @@ addEventListener('scroll',position,{passive:true});addEventListener('load',posit
             const root = readHealthConnectImport();
             const content=document.getElementById('hcContent');
             const badge=document.getElementById('hcBadge');
+            const picker=document.getElementById('wearSource'),dates=document.getElementById('wearDates');
+            picker.value=localStorage.getItem('hmWearSource')||'all';
+            const selected={watch:'Mi Fitness',ring:'QRing',omron:'OMRON connect'}[picker.value];
+            dates.textContent='Nessun dato importato dal Bridge.';
             if (!root || !root.data) {
                 if(content) content.style.display='none';
                 if(badge) badge.innerText='Nessun import';
                 return;
             }
 
-            const d=root.data;
-            if(content) content.style.display='block';
+            const d={},lines=[],seen=new Set();
+            for(const [key,name] of Object.entries({heartRate:'Battito',oxygenSaturation:'SpO₂',hrv:'HRV',steps:'Passi',sleep:'Sonno',bloodPressure:'Pressione',distance:'Distanza',calories:'Calorie'})){
+                const items=Array.isArray(root.data[key])?root.data[key]:[];
+                d[key]=items.filter(x=>!selected||hcFriendlySource(x.source)===selected);
+                let last=-Infinity;
+                for(const row of d[key]){
+                    if(row.source)seen.add(hcFriendlySource(row.source));
+                    const time=Date.parse(row.time||row.endTime);
+                    if(time>last)last=time;
+                }
+                if(Number.isFinite(last))lines.push(name+' · '+new Date(last).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}));
+            }
+            dates.textContent=lines.length?['Ultimi dati ricevuti per categoria',...lines,...(!selected?['I passi di più sorgenti possono sovrapporsi.']:[])].join('\n'):'Nessuna misura attribuita a '+(selected||'queste sorgenti')+'. Verifica le registrazioni in Health Connect e sincronizza il Bridge.';
+            if(content) content.style.display=lines.length?'block':'none';
             if(badge) badge.innerText='Import '+new Date(root.generatedAt).toLocaleDateString('it-IT');
-
             const lastBp=hcLast(d.bloodPressure||[]);
             const lastHr=hcLast(d.heartRate||[]);
             const lastSpo2=hcLast(d.oxygenSaturation||[]);
@@ -1213,7 +1239,7 @@ addEventListener('scroll',position,{passive:true});addEventListener('load',posit
             document.getElementById('hcHrv').innerText=lastHrv?Math.round(lastHrv.millis):'--';
             document.getElementById('hcSleep').innerText=lastSleep?(Number(lastSleep.minutes)/60).toFixed(1):'--';
 
-            const sources=Array.isArray(root.sources)?root.sources:[];
+            const sources=[...seen];
             const friendlySources=[...new Set(sources.map(hcFriendlySource))];
             document.getElementById('hcSources').innerText='Sorgenti: '+(friendlySources.length?friendlySources.join(' · '):'non indicate');
 
@@ -2036,6 +2062,7 @@ addEventListener('scroll',position,{passive:true});addEventListener('load',posit
 
         function hcFriendlySource(src) {
             const s=String(src||'');
+            if(s.toLowerCase()==='com.xiaomi.wearable'||/^mi fitness$/i.test(s)) return 'Mi Fitness';
             if(s==='com.app.cq.ring') return 'QRing';
             if(s.toLowerCase().includes('omron')) return 'OMRON connect';
             if(s.toLowerCase().includes('healthconnect')) return 'Health Connect';
